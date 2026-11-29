@@ -2,13 +2,11 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-revision=f18e784d96a27991974ef8cfdd25b33830a9f067
-patch="$root/.github/patches/ui2-window-hooks.patch"
+revision=74dff021511f871411a47dc37a778c7aa93e681a
 modules="${1:-$root/.witty-build/ui2-modules}"
 destination="$modules/ui2"
-receipt="$revision $(git hash-object "$patch")"
 
-if [[ -f "$destination/.witty-ui2" && $(cat "$destination/.witty-ui2") == "$receipt" ]]; then
+if [[ -f "$destination/.witty-ui2" && $(cat "$destination/.witty-ui2") == "$revision" ]]; then
   exit 0
 fi
 
@@ -23,8 +21,7 @@ trap 'rm -rf "$temporary"' EXIT
 git init --quiet "$temporary"
 git -C "$temporary" fetch --quiet --depth 1 "${WITTY_UI2_SOURCE:-https://github.com/vlang/ui2.git}" "$revision"
 git -C "$temporary" -c core.autocrlf=false checkout --quiet --detach FETCH_HEAD
-git -C "$temporary" apply --unidiff-zero "$patch"
-printf '%s\n' "$receipt" > "$temporary/.witty-ui2"
+printf '%s\n' "$revision" > "$temporary/.witty-ui2"
 if [[ -f "$destination/.witty-ui2" ]]; then
   rm -rf "$destination"
 fi

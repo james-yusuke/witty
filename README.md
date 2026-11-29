@@ -15,7 +15,7 @@ Run this command from the repository root.
 make
 ```
 
-The build installs Witty's pinned, patched UI2 dependency and builds its native libraries before compiling Witty. It includes the bundled glslang shader compiler. The `libslang-devel` package provides the separate S-Lang library.
+The build fetches a pinned upstream UI2 revision and builds its native libraries before compiling Witty. It includes the bundled glslang shader compiler. The `libslang-devel` package provides the separate S-Lang library.
 
 For a source-only check, run `make check`. To call the build driver directly, run the following command.
 
