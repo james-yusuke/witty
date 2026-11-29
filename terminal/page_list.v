@@ -3299,23 +3299,23 @@ pub fn (mut self CellIterator) next() ?Pin {
 	match self.row_it.page_it.direction {
 		.right_down {
 			if c.x + 1 < c.node.data.size.cols {
-				mut copy := c
-				copy.x += 1
-				self.cell = copy
+				mut next_pin := c
+				next_pin.x += 1
+				self.cell = next_pin
 			} else {
 				self.cell = self.row_it.next()
 			}
 		}
 		.left_up {
 			if c.x > 0 {
-				mut copy := c
-				copy.x -= 1
-				self.cell = copy
+				mut next_pin := c
+				next_pin.x -= 1
+				self.cell = next_pin
 			} else {
 				if next_cell := self.row_it.next() {
-					mut copy := next_cell
-					copy.x = next_cell.node.data.size.cols - 1
-					self.cell = copy
+					mut next_pin := next_cell
+					next_pin.x = next_cell.node.data.size.cols - 1
+					self.cell = next_pin
 				} else {
 					self.cell = none
 				}
@@ -3773,7 +3773,7 @@ pub fn (mut self PageList) grow() !PageNodeOption {
 	if voidptr(first) != voidptr(last)
 		&& self.page_size + standard_page_size() > self.max_size() {
 		// Prune the first page
-		pruned := self.pages.pop_first() or { panic('page list has no first page') }
+		mut pruned := self.pages.pop_first() or { panic('page list has no first page') }
 
 		self.total_rows -= uint(pruned.data.size.rows)
 
@@ -3809,14 +3809,11 @@ pub fn (mut self PageList) grow() !PageNodeOption {
 			old_backing_size := page_backing_size(pruned.data.capacity)
 			if old_backing_size <= standard_page_size() {
 				// Standard pages reuse the fixed-size pooled allocation.
-				unsafe {
-					mut mp := pruned
-					mp.data.capacity = cap
-					mp.data.reinit()
-					mp.data.size.rows = 1
-					self.page_serial_min = mp.serial + 1
-					mp.serial = self.page_serial
-				}
+				pruned.data.capacity = cap
+				pruned.data.reinit()
+				pruned.data.size.rows = 1
+				self.page_serial_min = pruned.serial + 1
+				pruned.serial = self.page_serial
 				self.page_serial += 1
 				self.pages.append(pruned)
 				self.total_rows += 1
@@ -5646,7 +5643,7 @@ fn (mut self PageList) trim_trailing_blank_rows(max u16) u16 {
 	for {
 		row_pin := it.next() or { break }
 		mut page := &row_pin.node.data
-		cells := page.rows[int(row_pin.y)].cells[..int(page.size.cols)]
+		cells := unsafe { page.rows[int(row_pin.y)].cells[..int(page.size.cols)] }
 
 		// If the row has any text then we're done.
 		if has_text_any(cells) {

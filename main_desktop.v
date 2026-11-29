@@ -1,6 +1,6 @@
 module main
 
-$if (linux || macos || windows) && !app_runtime_none ? {
+$if (linux || macos || windows) && app_runtime_ui2 ? && !app_runtime_none ? {
 	import apprt.ui2_runtime
 	import core
 	import global_state
@@ -9,9 +9,6 @@ $if (linux || macos || windows) && !app_runtime_none ? {
 	import source_startup
 
 	fn main() {
-		$if !managed_native ?&& !test {
-			$compile_warn('Run `make` from the repository root to build Witty and its native dependencies.')
-		}
 		source_startup.prepare_app()
 		mut screenshot := ScreenshotLaunch{}
 		mut args := if os.args.len > 1 { os.args[1..] } else { []string{} }
@@ -48,5 +45,9 @@ $if (linux || macos || windows) && !app_runtime_none ? {
 			eprintln('Witty: ${err}')
 			exit(1)
 		}
+	}
+} $else $if (linux || macos || windows) && !app_runtime_none ? && !test {
+	fn main() {
+		$compile_error('Run `make` to build Witty with its patched UI2 and native dependencies, or `make check` to check the source.')
 	}
 }

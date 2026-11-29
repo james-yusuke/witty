@@ -31,8 +31,8 @@ fn never_extend_bg(row &terminal.RenderRow, palette [256]terminal.RGB, default_b
 		// extension. Resolve the cell's background (mirrors ghostty
 		// Style.bg): bg-color cells carry the color on the cell, otherwise
 		// it comes from the style; a nil result means the default bg.
-		style := if cell.has_styling() { rendered.style } else { default_cell_style }
-		bg := style.bg(cell, palette) or { return true }
+		cell_style := if cell.has_styling() { rendered.style } else { default_cell_style }
+		bg := cell_style.bg(cell, palette) or { return true }
 		if bg.r == default_background.r && bg.g == default_background.g
 			&& bg.b == default_background.b {
 			return true

@@ -1,14 +1,14 @@
 module shaper
 
-import datastruct
-import font
-import internal_os
-import log
-import witty_macos as macos
-import math
-import unicode
-
 $if macos || ios {
+	import datastruct
+	import font
+	import internal_os
+	import log
+	import witty_macos as macos
+	import math
+	import unicode
+
 
 	// Shaper that uses CoreText.
 	//

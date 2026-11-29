@@ -6,12 +6,13 @@ module internal_os
 // this thread to be released, so that their release callback logic
 // doesn't block the execution of a high throughput thread like the
 // renderer thread.
-import datastruct
-import log
-import witty_macos as macos
-import xev
 
 $if macos || ios {
+	import datastruct
+	import log
+	import witty_macos as macos
+	import xev
+
 	pub struct CFReleaseMessageRelease {
 	pub:
 		// Release a slice of CFTypeRefs. V's GC frees the slice after releasing

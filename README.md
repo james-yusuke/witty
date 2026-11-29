@@ -15,10 +15,11 @@ Run this command from the repository root.
 make
 ```
 
-Witty builds its bundled glslang shader compiler into `.witty-build/native/libglslang.a`. The `libslang-devel` package provides the separate S-Lang library. If `v .` reports that the archive is missing, run `make` from the Witty checkout or invoke the build driver directly. Both commands build the native dependencies before compiling Witty.
+The build installs Witty's pinned, patched UI2 dependency and builds its native libraries before compiling Witty. It includes the bundled glslang shader compiler. The `libslang-devel` package provides the separate S-Lang library.
+
+For a source-only check, run `make check`. To call the build driver directly, run the following command.
 
 ```sh
-bash .github/scripts/install-ui2.sh
 VFLAGS='-cc clang' v -path "$PWD|@vlib|@vmodules" run tools/build install
 ```
 

@@ -515,8 +515,8 @@ fn (mut self Parser) build_csi_action(final_byte u8) ?ParserAction {
 	}
 
 	return CSIAction{
-			intermediates: self.intermediates[..int(self.intermediates_idx)]
-			params: self.params[..int(self.params_idx)]
+			intermediates: self.intermediates[..int(self.intermediates_idx)].clone()
+			params: self.params[..int(self.params_idx)].clone()
 			params_sep: self.params_sep
 			final_byte: final_byte
 		}
@@ -525,7 +525,7 @@ fn (mut self Parser) build_csi_action(final_byte u8) ?ParserAction {
 // build_esc_action creates an ESC dispatch action from the current parser state.
 fn (mut self Parser) build_esc_action(final_byte u8) ParserAction {
 	return ESCAction{
-			intermediates: self.intermediates[..int(self.intermediates_idx)]
+			intermediates: self.intermediates[..int(self.intermediates_idx)].clone()
 			final_byte: final_byte
 		}
 }
@@ -538,8 +538,8 @@ fn (mut self Parser) build_dcs_hook_action(final_byte u8) ParserAction {
 	}
 
 	return DCSAction{
-			intermediates: self.intermediates[..int(self.intermediates_idx)]
-			params: self.params[..int(self.params_idx)]
+			intermediates: self.intermediates[..int(self.intermediates_idx)].clone()
+			params: self.params[..int(self.params_idx)].clone()
 			final_byte: final_byte
 		}
 }

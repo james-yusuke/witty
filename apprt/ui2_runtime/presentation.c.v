@@ -3,10 +3,14 @@ module ui2_runtime
 $if linux || windows {
 	import apprt
 	import opengl
-	import renderer
-	import sokol.gfx
 	import stbi
 	import ui2
+
+	$if linux {
+		import renderer
+	} $else {
+		import sokol.gfx
+	}
 
 	struct PanePresentation {}
 

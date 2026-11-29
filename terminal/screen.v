@@ -4262,9 +4262,9 @@ fn select_line_start_pin(opts SelectLine, semantic_prompt_state ?SemanticContent
 		for i in 0 .. int(opts.pin.x) + 1 {
 			x_rev := int(opts.pin.x) - i
 			if cells[x_rev].semantic_content != v {
-				mut copy := it_prev
-				copy.x = u16(x_rev + 1)
-				return copy
+				mut start := it_prev
+				start.x = u16(x_rev + 1)
+				return start
 			}
 		}
 
@@ -4278,9 +4278,9 @@ fn select_line_start_pin(opts SelectLine, semantic_prompt_state ?SemanticContent
 		row := p.row_and_cell().row
 
 		if !row.header.wrap {
-			mut copy := it_prev
-			copy.x = 0
-			return copy
+			mut start := it_prev
+			start.x = 0
+			return start
 		}
 
 		if v := semantic_prompt_state {
@@ -4303,9 +4303,9 @@ fn select_line_start_pin(opts SelectLine, semantic_prompt_state ?SemanticContent
 		it_prev = p
 	}
 
-	mut copy := it_prev
-	copy.x = 0
-	return copy
+	mut start := it_prev
+	start.x = 0
+	return start
 }
 
 // The `end_pin` block of selectLine.
@@ -4340,17 +4340,17 @@ fn select_line_end_pin(opts SelectLine, semantic_prompt_state ?SemanticContent) 
 			// For every other case, we end at the prior cell.
 			for x in start_offset .. cells.len {
 				if cells[x].semantic_content != v {
-					mut copy := p
-					copy.x = u16(x - 1)
-					return copy
+					mut end := p
+					end.x = u16(x - 1)
+					return end
 				}
 			}
 		}
 
 		if !row.header.wrap {
-			mut copy := p
-			copy.x = p.node.data.size.cols - 1
-			return copy
+			mut end := p
+			end.x = p.node.data.size.cols - 1
+			return end
 		}
 	}
 

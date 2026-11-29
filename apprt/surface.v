@@ -314,11 +314,11 @@ pub interface SurfaceConfigApp {
 }
 
 pub fn new_config(app SurfaceConfigApp, config &configpkg.Config, context NewSurfaceContext) configpkg.Config {
-	mut copy := config.clone()
+	mut result := config.clone()
 	if should_inherit_working_directory(context, config) {
 		if pwd := app.focused_surface_pwd() {
-			copy.working_directory = pwd
+			result.working_directory = pwd
 		}
 	}
-	return copy
+	return result
 }

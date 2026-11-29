@@ -3,16 +3,19 @@ module renderer
 // The Metal specialization of the generic renderer. Ghostty instantiates
 // GenericRenderer with Metal on Apple platforms at compile time; these are the
 // parts of the translated renderer that only that instantiation compiles.
-import font
-import font.shaper as fontshaper
-import highlight
-import log
-import witty_macos as macos
-import sync
-import terminal
-import xev
 
 $if renderer_metal ?|| ( ( macos || ios ) && !renderer_opengl ?) {
+	import font
+	import font.shaper as fontshaper
+	import highlight
+	import log
+	import sync
+	import terminal
+
+	$if macos {
+		import witty_macos as macos
+	}
+
 	$if gcboehm ? {
 		#include "@VMODROOT/renderer/metal_gc_thread.h"
 

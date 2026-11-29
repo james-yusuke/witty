@@ -50,8 +50,8 @@ pub fn (mut self ShaperCache) get(run font.TextRun) ?[]font.ShapeCell {
 // The cells will be duplicated.
 pub fn (mut self ShaperCache) put(run font.TextRun, cells []font.ShapeCell) {
 	// Clone the cells so the cache owns its own copy.
-	copy := cells.clone()
-	self.entries.put(run.hash, copy)
+	cached_cells := cells.clone()
+	self.entries.put(run.hash, cached_cells)
 }
 
 // clear removes all entries from the cache and frees their memory.

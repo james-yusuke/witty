@@ -183,9 +183,12 @@ import crash
 import datastruct
 import internal_os
 import log
-import witty_macos as macos
 import time
 import xev
+
+$if macos || ios {
+	import witty_macos as macos
+}
 
 const draw_interval = 8 // 120 FPS
 const cursor_blink_interval_ms = 600

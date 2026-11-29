@@ -1,9 +1,10 @@
 module internal_os
 
 import witty_macos as macos
-import os
 
 $if macos || ios {
+	import os
+
 	#include <errno.h>
 
 	#include <pthread.h>

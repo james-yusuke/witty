@@ -91,8 +91,8 @@ pub fn (mut value IpcNewWindowC) deinit() {
 
 // cval creates the null-terminated argv projection used by the C ABI.
 pub fn (value &IpcNewWindow) cval() !IpcNewWindowC {
-	arguments := value.arguments or { return IpcNewWindowC{} }
-	pointer_count := uint(arguments.len) + 1
+	argv := value.arguments or { return IpcNewWindowC{} }
+	pointer_count := uint(argv.len) + 1
 	if pointer_count > ~uint(0) / sizeof(voidptr) {
 		return error('allocation failed')
 	}
@@ -103,10 +103,10 @@ pub fn (value &IpcNewWindow) cval() !IpcNewWindowC {
 	}
 	mut pointers := &&char(raw)
 	unsafe {
-		for index, argument in arguments {
+		for index, argument in argv {
 			pointers[index] = argument.str
 		}
-		pointers[arguments.len] = nil
+		pointers[argv.len] = nil
 	}
 	return IpcNewWindowC{ arguments: pointers }
 }

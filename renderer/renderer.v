@@ -755,7 +755,6 @@ import datastruct
 import file_type
 import gg.canvas
 import highlight
-import witty_macos as macos
 import log
 import math
 import mathutil
@@ -763,7 +762,6 @@ import os
 import sync
 import wuffs.jpeg as wuffs_jpeg
 import wuffs.png as wuffs_png
-import xev
 
 // Create a renderer type with the provided graphics API wrapper.
 //
@@ -2289,7 +2287,7 @@ fn (mut self Renderer) rebuild_row(y u16, row &terminal.RenderRow, preedit_range
 	}
 	mut run_opts := font.RunOptions{
 		grid:         self.font_grid
-		render_cells: row.cells[..cells_len]
+		render_cells: unsafe { row.cells[..cells_len] }
 		selection:    row.selection
 		cursor_x:     cursor_x
 	}

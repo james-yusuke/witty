@@ -1,6 +1,9 @@
 module renderer
 
-import witty_macos as macos
+$if macos || ios {
+	import witty_macos as macos
+}
+
 $if renderer_opengl ? && renderer_metal ? {
 	$compile_error('renderer configuration must select one backend')
 }

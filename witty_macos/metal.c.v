@@ -1,8 +1,8 @@
 module witty_macos
 
-import log
-
 $if macos || ios {
+	import log
+
 	#flag -framework Foundation
 	#flag -framework Metal
 	#flag -framework QuartzCore

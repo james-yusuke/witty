@@ -78,9 +78,8 @@ pub fn (t NativeSplitTree) inserting(view voidptr, at voidptr, direction SplitNe
 	path := t.root.path(native_split_leaf(at)) or { return error('viewNotFound') }
 	left := direction in [.left, .up]
 	axis := if direction in [.left, .right] { SplitAxis.horizontal } else { SplitAxis.vertical }
-	mut left_view := at
-	mut right_view := view
-	if left { left_view = view; right_view = at }
+	left_view := if left { view } else { at }
+	right_view := if left { at } else { view }
 	replacement := &NativeSplitNode{axis: axis, left: native_split_leaf(left_view), right: native_split_leaf(right_view)}
 	return NativeSplitTree{root: t.root.replacing(path, replacement)!}
 }

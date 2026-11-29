@@ -50,9 +50,13 @@ pub fn (mut self SegmentedList[T]) append(allocator Allocator, value T) ! {
 
 fn segmented_location(index int) (int, int) {
 	mut shelf := 0
-	mut boundary := 4
-	for (boundary << 1) <= index + 2 { boundary <<= 1; shelf++ }
-	return shelf, index + 2 - boundary
+	position := uint(index) + 2
+	mut boundary := uint(4)
+	for (boundary << 1) <= position {
+		boundary <<= 1
+		shelf++
+	}
+	return shelf, int(position - boundary)
 }
 
 pub fn (self &SegmentedList[T]) at(index int) T {

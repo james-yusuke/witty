@@ -822,9 +822,9 @@ fn screen_clone_step_noop(ptr voidptr) ! {
 fn screen_clone_step_clone(ptr voidptr) ! {
 	self := unsafe { &ScreenClone(ptr) }
 	for _ in 0 .. 1000 {
-		copy := self.terminal.screens.active.clone(terminal.Point.new(.viewport, terminal.Coordinate{}),
+		cloned_screen := self.terminal.screens.active.clone(terminal.Point.new(.viewport, terminal.Coordinate{}),
 			?terminal.Point(none))!
-		C.witty_benchmark_do_not_optimize_ptr(&copy)
+		C.witty_benchmark_do_not_optimize_ptr(&cloned_screen)
 	}
 }
 

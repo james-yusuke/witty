@@ -331,7 +331,7 @@ fn epoll_write_buffer_remainder(buf EpollWriteBuffer, offset uint) EpollWriteBuf
 	match buf {
 		WriteBufferSlice {
 			assert offset <= uint(buf.slice.len)
-			return EpollWriteBuffer(WriteBufferSlice{ slice: buf.slice[int(offset)..] })
+			return EpollWriteBuffer(WriteBufferSlice{ slice: buf.slice[int(offset)..].clone() })
 		}
 		WriteBufferArray {
 			assert offset <= buf.len

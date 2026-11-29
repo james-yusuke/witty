@@ -231,7 +231,7 @@ fn (mut self CommandParser) decode_data() ![]u8 {
 
 	max_len := simd.max_len(self.data_buf)
 	assert max_len <= self.data_buf.len
-	mut output := self.data_buf[..max_len]
+	mut output := self.data_buf[..max_len].clone()
 	decoded := simd.decode(self.data_buf, mut output) or {
 		return error('InvalidData: failed to decode base64 payload')
 	}

@@ -97,12 +97,12 @@ pub fn (self Benchmark) run(mode RunMode) !RunResult {
 
 		now := time.sys_mono_now()
 		elapsed := u64(now - start)
-		exit := match mode {
+		done := match mode {
 			RunModeOnce { true }
 			RunModeDuration { elapsed >= mode.nanoseconds }
 		}
 
-		if exit {
+		if done {
 			result.duration = elapsed
 			return result
 		}

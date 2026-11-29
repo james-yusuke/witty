@@ -4854,46 +4854,46 @@ pub fn (c Config) clone_empty() Config {
 // clone creates a deep copy of the config. Slices and nested collections are
 // cloned so that mutating the copy does not affect the original.
 pub fn (c Config) clone() Config {
-	mut copy := c
-	copy.font_family = c.font_family.clone()
-	copy.font_family_bold = c.font_family_bold.clone()
-	copy.font_family_italic = c.font_family_italic.clone()
-	copy.font_family_bold_italic = c.font_family_bold_italic.clone()
-	copy.font_feature = c.font_feature.clone()
-	copy.font_variation = c.font_variation.clone()
-	copy.font_variation_bold = c.font_variation_bold.clone()
-	copy.font_variation_italic = c.font_variation_italic.clone()
-	copy.font_variation_bold_italic = c.font_variation_bold_italic.clone()
-	copy.font_codepoint_map = c.font_codepoint_map.clone()
-	copy.custom_shader = c.custom_shader.clone() or { RepeatablePath{} }
-	copy.config_file = c.config_file.clone() or { RepeatablePath{} }
-	copy.input = c.input.clone()
+	mut result := c
+	result.font_family = c.font_family.clone()
+	result.font_family_bold = c.font_family_bold.clone()
+	result.font_family_italic = c.font_family_italic.clone()
+	result.font_family_bold_italic = c.font_family_bold_italic.clone()
+	result.font_feature = c.font_feature.clone()
+	result.font_variation = c.font_variation.clone()
+	result.font_variation_bold = c.font_variation_bold.clone()
+	result.font_variation_italic = c.font_variation_italic.clone()
+	result.font_variation_bold_italic = c.font_variation_bold_italic.clone()
+	result.font_codepoint_map = c.font_codepoint_map.clone()
+	result.custom_shader = c.custom_shader.clone() or { RepeatablePath{} }
+	result.config_file = c.config_file.clone() or { RepeatablePath{} }
+	result.input = c.input.clone()
 	if colors := c.macos_icon_screen_color {
-		copy.macos_icon_screen_color = colors.clone()
+		result.macos_icon_screen_color = colors.clone()
 	}
-	copy.env = c.env.clone()
-	copy.diagnostics = c.diagnostics.clone()
-	copy.keybind = c.keybind.clone()
-	copy.command_palette_entry = c.command_palette_entry.clone()
+	result.env = c.env.clone()
+	result.diagnostics = c.diagnostics.clone()
+	result.keybind = c.keybind.clone()
+	result.command_palette_entry = c.command_palette_entry.clone()
 	if theme := c.theme {
-		copy.theme = theme.clone()
+		result.theme = theme.clone()
 	}
-	copy.key_remap = c.key_remap.clone()
-	copy.selection_word_chars = c.selection_word_chars.clone()
-	copy.clipboard_codepoint_map = c.clipboard_codepoint_map.clone()
-	copy.link = c.link.clone()
-	copy.conditional_set = c.conditional_set.clone()
-	copy.replay_steps = clone_replay_steps(c.replay_steps)
+	result.key_remap = c.key_remap.clone()
+	result.selection_word_chars = c.selection_word_chars.clone()
+	result.clipboard_codepoint_map = c.clipboard_codepoint_map.clone()
+	result.link = c.link.clone()
+	result.conditional_set = c.conditional_set.clone()
+	result.replay_steps = clone_replay_steps(c.replay_steps)
 	// C API string caches contain pointers into the source configuration and must
 	// never be shared by a clone. They are rebuilt lazily on first access.
-	copy.capi_strings = map[string]string{}
+	result.capi_strings = map[string]string{}
 	if cmd := c.command {
-		copy.command = cmd.clone()
+		result.command = cmd.clone()
 	}
 	if cmd := c.initial_command {
-		copy.initial_command = cmd.clone()
+		result.initial_command = cmd.clone()
 	}
-	return copy
+	return result
 }
 
 // ConfigChangeIterator yields each changed public key in Config declaration

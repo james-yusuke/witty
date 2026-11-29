@@ -67,10 +67,10 @@ fn (d Driver) build_macos_app_with_framework(native_only bool, framework_ready b
 		selected := Driver{cfg: d.cfg.retarget(Target{arch: architecture, os: 'macos', minimum: '13.0'})}
 		deps := selected.build_native_dependencies(false)!
 		executable := selected.build_executable(deps)!
-		copy := d.cache_path('macos', architecture, 'witty')
-		os.mkdir_all(os.dir(copy))!
-		os.cp(executable, copy)!
-		executable_slices << copy
+		slice_path := d.cache_path('macos', architecture, 'witty')
+		os.mkdir_all(os.dir(slice_path))!
+		os.cp(executable, slice_path)!
+		executable_slices << slice_path
 	}
 	binary := os.join_path(contents, 'MacOS', 'witty')
 	if executable_slices.len == 1 { os.cp(executable_slices[0], binary)! }

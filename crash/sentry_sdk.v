@@ -2,11 +2,14 @@ module crash
 
 import buildcfg
 import build_meta
-import internal_os
-import log
-import os
-import source_file_writer
 import font
+
+$if !no_sentry ?&& !windows && ( sentry ?|| macos || ios ) {
+	import internal_os
+	import log
+	import os
+	import source_file_writer
+}
 
 const sentry_enabled = $if no_sentry ? { false } $else $if windows { false } $else $if sentry ? { true } $else $if macos || ios { true } $else { false }
 

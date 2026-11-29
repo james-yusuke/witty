@@ -238,7 +238,7 @@ fn (mut scan JpegScan) decode_block_progressive(component JpegScanComponentSpec,
 						block.values[jpeg_zigzag_offsets[ac]] = 0
 						ac++
 					}
-					block.values[jpeg_zigzag_offsets[ac]] = coefficient << scan.approximation_low
+					block.values[jpeg_zigzag_offsets[ac]] = coefficient * (1 << scan.approximation_low)
 					ac++
 				}
 			}

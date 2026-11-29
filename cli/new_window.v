@@ -22,12 +22,12 @@ pub fn (mut opts NewWindowOptions) parse_manually_hook(arg string, iter &cli_arg
 	if arg != '-e' {
 		return true
 	}
-	mut arguments := []string{}
+	mut command_args := []string{}
 	mut remaining := unsafe { &cli_args.SliceIterator(iter) }
 	for {
-		arguments << remaining.next() or { break }
+		command_args << remaining.next() or { break }
 	}
-	opts.arguments = arguments
+	opts.arguments = command_args
 	return false
 }
 

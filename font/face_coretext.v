@@ -1,12 +1,15 @@
 module font
 
-import gg.canvas
 import log
-import witty_macos as macos
 import math
 import opentype
 import quirks
 import harfbuzz
+
+$if macos || ios {
+	import gg.canvas
+	import witty_macos as macos
+}
 
 // CoreText-based font face implementation for macOS.
 //

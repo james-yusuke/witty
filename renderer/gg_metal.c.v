@@ -1,9 +1,12 @@
 @[has_globals]
 module renderer
 
-import witty_macos as macos
 import sokol.gfx
-import sync
+
+$if macos && !renderer_opengl ? {
+	import witty_macos as macos
+	import sync
+}
 
 struct GGMetalTexture {
 	texture       voidptr

@@ -1,11 +1,11 @@
 module renderer
 
-import font
-import log
-import witty_macos as macos
-import time
-
 $if renderer_metal ?|| ( ( macos || ios ) && !renderer_opengl ?) {
+	import font
+	import log
+	import witty_macos as macos
+	import time
+
 
 	// Metal sub-types: Buffer, Frame, RenderPass, Pipeline, Sampler, Target, Texture
 	//

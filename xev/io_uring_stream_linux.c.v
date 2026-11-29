@@ -329,7 +329,7 @@ fn io_uring_write_buffer_remainder(buf IoUringWriteBuffer, offset uint) IoUringW
 	match buf {
 		WriteBufferSlice {
 			assert offset <= uint(buf.slice.len)
-			return IoUringWriteBuffer(WriteBufferSlice{ slice: buf.slice[int(offset)..] })
+			return IoUringWriteBuffer(WriteBufferSlice{ slice: buf.slice[int(offset)..].clone() })
 		}
 		WriteBufferArray {
 			assert offset <= buf.len

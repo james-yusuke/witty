@@ -236,13 +236,13 @@ pub fn (m Mods) ctrl_or_super() bool {
 // ctrl_or_super_mods sets either ctrl or super (but not both) on mods.
 // On Mac, sets super. On non-Mac, sets ctrl.
 pub fn ctrl_or_super_mods(m Mods) Mods {
-	mut copy := m
+	mut result := m
 	$if darwin {
-		copy.set_super(true)
+		result.set_super(true)
 	} $else {
-		copy.set_ctrl(true)
+		result.set_ctrl(true)
 	}
-	return copy
+	return result
 }
 
 // parse parses a modifier remap string like "ctrl=super" or "left_alt=ctrl"
@@ -339,10 +339,10 @@ pub fn (s RemapSet) apply(mods Mods) Mods {
 		}
 
 		// Found a match - apply the remap
-		mut mods_int := mods.int()
-		mods_int &= ~entry.from.int()
-		mods_int |= entry.to.int()
-		return mods_from_int(mods_int)
+		mut remapped_bits := mods.int()
+		remapped_bits &= ~entry.from.int()
+		remapped_bits |= entry.to.int()
+		return mods_from_int(remapped_bits)
 	}
 
 	return mods

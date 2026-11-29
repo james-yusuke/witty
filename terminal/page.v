@@ -1722,17 +1722,17 @@ fn (mut self Page) try_clone_partial_row_from(other &Page, dst_row_idx uint, src
 
 	// Copy all the row metadata but keep our cells offset.
 	{
-		mut copy := *src_row.header
+		mut header := *src_row.header
 		if x_end - x_start < uint(self.size.cols) {
-			copy.wrap = dst_row.header.wrap
-			copy.wrap_continuation = dst_row.header.wrap_continuation
-			copy.grapheme = dst_row.header.grapheme
-			copy.hyperlink = dst_row.header.hyperlink
-			copy.styled = dst_row.header.styled
-			copy.dirty = copy.dirty || dst_row.header.dirty
+			header.wrap = dst_row.header.wrap
+			header.wrap_continuation = dst_row.header.wrap_continuation
+			header.grapheme = dst_row.header.grapheme
+			header.hyperlink = dst_row.header.hyperlink
+			header.styled = dst_row.header.styled
+			header.dirty = header.dirty || dst_row.header.dirty
 		}
-		copy.cells_offset = dst_row.header.cells_offset
-		unsafe { *dst_row.header = copy }
+		header.cells_offset = dst_row.header.cells_offset
+		unsafe { *dst_row.header = header }
 	}
 
 	// Copy cells.
@@ -2402,10 +2402,7 @@ pub fn (mut self Page) update_row_grapheme_flag(row &RowData) {
 			return
 		}
 	}
-	unsafe {
-		mut r := row
-		r.header.grapheme = false
-	}
+	unsafe { row.header.grapheme = false }
 }
 
 // Returns the number of graphemes in the page. This isn't the byte
@@ -2430,10 +2427,7 @@ pub fn (mut self Page) update_row_hyperlink_flag(row &RowData) {
 			return
 		}
 	}
-	unsafe {
-		mut r := row
-		r.header.hyperlink = false
-	}
+	unsafe { row.header.hyperlink = false }
 }
 
 // Checks if the row contains any styles and sets
@@ -2446,10 +2440,7 @@ pub fn (mut self Page) update_row_styled_flag(row &RowData) {
 			return
 		}
 	}
-	unsafe {
-		mut r := row
-		r.header.styled = false
-	}
+	unsafe { row.header.styled = false }
 }
 
 // Returns true if this page is dirty at all.

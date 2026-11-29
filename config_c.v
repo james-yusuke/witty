@@ -5,8 +5,11 @@ module main
 import configpkg
 import input
 import log
-import cli_args
-import internal_os
+$if linux || freebsd {
+	import internal_os
+} $else {
+	import cli_args
+}
 
 // ConfigDiagnostic mirrors ghostty_diagnostic_s.
 pub struct ConfigDiagnostic {

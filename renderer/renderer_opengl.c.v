@@ -7,9 +7,12 @@ import font
 import font.shaper as fontshaper
 import highlight
 import log
-import witty_macos as macos
 import sync
 import terminal
+
+$if macos && renderer_opengl ? {
+	import witty_macos as macos
+}
 
 $if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
 	fn Renderer.init_opengl(opts RendererOpts) !Renderer {

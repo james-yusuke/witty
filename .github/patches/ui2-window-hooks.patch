@@ -27,7 +27,7 @@ index de1d6e6..91d0f58 100644
 +
 +fn surface_texture_updated() {
 diff --git a/ui/ui_immediate.c.v b/ui/ui_immediate.c.v
-index bcec4da..b966923 100644
+index bcec4da..35038f8 100644
 --- a/ui/ui_immediate.c.v
 +++ b/ui/ui_immediate.c.v
 @@ -9,0 +10 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
@@ -184,6 +184,12 @@ index bcec4da..b966923 100644
 +		if g_window_event_filter != unsafe { nil } && g_window_event_filter(e) {
 +			return
 +		}
+@@ -2150 +2266 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
+-		if (g_text_readonly[g_focused_field] or { false }) { return }
++		if g_text_readonly[g_focused_field] or { false } { return }
+@@ -2266 +2382 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
+-					if (g_text_readonly[g_focused_field] or { false }) { return }
++					if g_text_readonly[g_focused_field] or { false } { return }
 @@ -3788 +3904,2 @@ fn page_focused_text_area(direction int) {
 -			image:      gfx.make_image(&desc)
 +			borrowed:   request.image_id != 0

@@ -1,7 +1,8 @@
 module internal_os
 
-import witty_macos as macos
 $if macos || ios {
+	import witty_macos as macos
+
 	import log
 
 	fn macos_system_locale() ?macos.SystemLocale {

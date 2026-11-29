@@ -231,6 +231,9 @@ pub fn (d Driver) build_executable(deps NativeDeps) !string {
 		&& os.exists('/etc/NIXOS') && os.getenv_opt('IN_NIX_SHELL') == none {
 		return error('Detected building on and for NixOS outside of the Nix shell environment. Run nix develop -c v run tools/build.')
 	}
+	if d.cfg.app_runtime == 'ui2' {
+		checked_process(d.cfg.root, ['bash', '.github/scripts/install-ui2.sh'])!
+	}
 	mut args := d.v_arguments(.exe, deps)!
 	if d.cfg.target.os == 'macos' {
 		args << macos_bundled_gc_options

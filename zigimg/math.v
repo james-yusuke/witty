@@ -48,7 +48,7 @@ pub fn (value Float2x2) mul(right Float2x2) Float2x2 {
 }
 
 pub fn clamp2(value Float2, minimum f32, maximum f32) Float2 {
-	mut result := value
+	mut result := Float2{}
 	for channel in 0 .. 2 {
 		result[channel] = color_min_f32(color_max_f32(value[channel], minimum), maximum)
 	}
@@ -99,7 +99,7 @@ pub fn (value Float3x3) mul(right Float3x3) Float3x3 {
 }
 
 pub fn clamp3(value Float3, minimum f32, maximum f32) Float3 {
-	mut result := value
+	mut result := Float3{}
 	for channel in 0 .. 3 {
 		result[channel] = color_min_f32(color_max_f32(value[channel], minimum), maximum)
 	}
@@ -150,7 +150,7 @@ pub fn (value Float4x4) mul(right Float4x4) Float4x4 {
 }
 
 pub fn clamp4(value Float4, minimum f32, maximum f32) Float4 {
-	mut result := value
+	mut result := Float4{}
 	for channel in 0 .. 4 {
 		result[channel] = color_min_f32(color_max_f32(value[channel], minimum), maximum)
 	}

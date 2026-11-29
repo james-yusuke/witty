@@ -94,7 +94,7 @@ pub fn (mut self DcsXtgettcap) next() ?string {
 	if self.i >= self.data.len {
 		return none
 	}
-	rem := self.data[self.i..]
+	rem := unsafe { self.data[self.i..] }
 	// Find the next semicolon separator
 	mut idx := rem.len
 	for j in 0 .. rem.len {

@@ -36,6 +36,8 @@ if [[ "$RUNNER_OS" != Windows ]]; then
   git -C "$v_root" apply "$script_dir/../patches/v-c-declarations.patch"
 fi
 if [[ "$RUNNER_OS" == macOS ]]; then
+  # Backport vlang/v@533482141e for the progress tint's linear sRGB conversion.
+  git -C "$v_root" apply "$script_dir/../patches/v-image-color-oklab.patch"
   git -C "$v_root" apply "$script_dir/../patches/v-sokol-metal-formats.patch"
   git -C "$v_root" apply "$script_dir/../patches/v-sokol-metal-shader-stages.patch"
   git -C "$v_root" apply "$script_dir/../patches/v-sokol-metal-command-buffer.patch"

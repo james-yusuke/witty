@@ -529,7 +529,7 @@ fn pc_style_function_key(keyval Key, mods Mods, cursor_key_application bool, key
 	// We only want binding-sensitive mods because lock keys
 	// and directional modifiers (left/right) don't matter for
 	// pc-style function keys.
-	mods_int := mods.binding().int()
+	binding_bits := mods.binding().int()
 
 	// Keypad application keymode handling.
 	// If mode 1035 is on, we always are in numerical keypad mode.
@@ -593,11 +593,11 @@ fn pc_style_function_key(keyval Key, mods Mods, cursor_key_application bool, key
 		// Check mods
 		entry_mods_int := entry.mods.int()
 		if entry_mods_int == 0 {
-			if mods_int != 0 && !entry.mods_empty_is_any {
+			if binding_bits != 0 && !entry.mods_empty_is_any {
 				continue
 			}
 			// mods are either empty, or empty means any so we allow it.
-		} else if entry_mods_int != mods_int {
+		} else if entry_mods_int != binding_bits {
 			// any set mods require an exact match
 			continue
 		}

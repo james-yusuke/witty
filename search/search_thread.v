@@ -228,9 +228,12 @@ import sync
 import terminal
 import highlight
 import datastruct
-import internal_os
 import log
 import xev
+
+$if macos {
+	import internal_os
+}
 
 // The interval at which we refresh the terminal state to check if
 // there are any changes that require us to re-search. This should be

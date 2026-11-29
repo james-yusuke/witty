@@ -3195,14 +3195,14 @@ pub fn (mut self Surface) key_callback(event_orig KeyEvent) !apprt.InputEffect {
 	}
 
 	// Track pressed key for release handling on focus loss
-	mut copy := event
-	copy.utf8 = ''
-	mut next_pressed := ?KeyEvent(copy)
+	mut pressed := event
+	pressed.utf8 = ''
+	mut next_pressed := ?KeyEvent(pressed)
 	if event.action == .release {
 		if prev_ev := self.pressed_key {
 			if prev_ev.key == event.key {
-				copy.key = .unidentified
-				next_pressed = copy
+				pressed.key = .unidentified
+				next_pressed = pressed
 			}
 		} else {
 			next_pressed = none
@@ -3571,8 +3571,8 @@ pub fn (mut self Surface) mouse_button_callback(button_action input.MouseButtonS
 			if self.config.copy_on_select != .false_ {
 				self.renderer_state.mutex.lock()
 				if sel := self.renderer_state.terminal_.screens.active.selection {
-					copy := terminal.Selection.init(sel.start(), sel.end(), sel.rectangle)
-					self.set_selection(copy) or {
+					selection := terminal.Selection.init(sel.start(), sel.end(), sel.rectangle)
+					self.set_selection(selection) or {
 						self.renderer_state.mutex.unlock()
 						return err
 					}

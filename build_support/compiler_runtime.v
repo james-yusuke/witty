@@ -16,15 +16,15 @@ fn (d Driver) compiler_runtime_path() !string {
 	before := '__global g_v_os_execute_mutex_storage = [128]u8{}'
 	if !text.contains(before) { return '' }
 	path := d.cache_path('compiler-runtime')
-	copy := os.join_path(path, 'os')
-	os.mkdir_all(copy)!
+	destination := os.join_path(path, 'os')
+	os.mkdir_all(destination)!
 	for filename in os.walk_ext(source, '.v') {
 		if filename.ends_with('_test.v') { continue }
-		output := os.join_path(copy, filename.all_after(source + os.path_separator))
+		output := os.join_path(destination, filename.all_after(source + os.path_separator))
 		os.mkdir_all(os.dir(output))!
 		os.cp(filename, output)!
 	}
-	os.write_file(os.join_path(copy, 'execute_lock_nix.c.v'),
+	os.write_file(os.join_path(destination, 'execute_lock_nix.c.v'),
 		text.replace(before, '__global g_v_os_execute_mutex_storage = [16]u64{}'))!
 	return path
 }

@@ -103,10 +103,8 @@ jobs:
             python3-pil xauth xclip xdotool xvfb
       - name: Install V
         run: bash .github/scripts/install-v.sh
-      - name: Install UI2
-        run: bash .github/scripts/install-ui2.sh
       - name: Check
-        run: v -path "$PWD|$PWD/.witty-build/ui2-modules|@vlib|@vmodules" -check .
+        run: make check
       - name: Verify standalone build generators
         run: |
           test ! -e .witty-build/native/libglslang.a

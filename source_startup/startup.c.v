@@ -3,7 +3,9 @@
 // source runtime boundary before invoking translated executable entrypoints.
 module source_startup
 
-import os
+$if gcboehm ? {
+	import os
+}
 
 #include "@VMODROOT/source_startup/sigpipe.h"
 fn C.witty_source_startup_sigpipe() int

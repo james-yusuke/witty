@@ -291,7 +291,7 @@ $if !windows {
 		match buf {
 			WriteBufferSlice {
 				assert offset <= uint(buf.slice.len)
-				return WasiWriteBuffer(WriteBufferSlice{ slice: buf.slice[int(offset)..] })
+				return WasiWriteBuffer(WriteBufferSlice{ slice: buf.slice[int(offset)..].clone() })
 			}
 			WriteBufferArray {
 				assert offset <= buf.len

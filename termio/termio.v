@@ -175,7 +175,6 @@ import apprt
 import configpkg
 import crash
 import datastruct
-import internal_os
 import log
 import os
 import renderer
@@ -183,6 +182,10 @@ import sync
 import terminal
 import time
 import xev
+
+$if macos || ios {
+	import internal_os
+}
 
 const log_tag_termio = 'io_exec'
 

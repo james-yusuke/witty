@@ -2,12 +2,13 @@ module font
 
 // CoreText discovery (discovery.zig's CoreText and Descriptor.toCoreTextDescriptor),
 // compiled only for Darwin where the CoreText font backend is selected.
-import ascii
-import log
-import witty_macos as macos
-import opentype
 
 $if macos || ios {
+	import ascii
+	import log
+	import witty_macos as macos
+	import opentype
+
 
 	// to_core_text_descriptor converts the descriptor to a CoreText font
 	// descriptor for font lookup or conversion to a specific font.

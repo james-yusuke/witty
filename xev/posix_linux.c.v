@@ -56,7 +56,7 @@ pub mut:
 @[typedef]
 pub union C.epoll_data_t {
 pub mut:
-	ptr voidptr
+	ptr voidptr = unsafe { nil }
 	fd  int
 	u32 u32
 	u64 u64
