@@ -1,60 +1,53 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The 0.5.2 release predates uint and the top-level json2 module. Keep the
-# source and its generated C bootstrap pinned together.
-v_revision=f60a27d4b072e47dda80a21db0af579106ce0a11
-vc_revision=6d0cac84be76dc026af545314418b18a242220f5
-
-case "$RUNNER_OS/$RUNNER_ARCH" in
-  macOS/ARM64) tcc_revision=69ba759bc4ec12bff4098828b5464e99bd29954a ;;
-  Linux/X64) tcc_revision=60d606e37e6afe1ac5801fd88c55036a56b7caae ;;
-  Windows/X64) tcc_revision=c2f1eaf22973877b336b8064271d725aa15a420a ;;
-  *) echo "Unsupported V bootstrap platform: $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
-esac
-
-checkout_revision() {
-  local repo=$1 revision=$2 destination=$3
-  git init -q "$destination"
-  git -C "$destination" fetch --quiet --depth 1 "https://github.com/vlang/$repo.git" "$revision"
-  git -C "$destination" checkout --quiet --detach FETCH_HEAD
-}
-
-v_root="$RUNNER_TEMP/v"
-checkout_revision v "$v_revision" "$v_root"
-checkout_revision vc "$vc_revision" "$v_root/vc"
-checkout_revision tccbin "$tcc_revision" "$v_root/thirdparty/tcc"
+# Build the current upstream V, using its own bootstrap for vc and TinyCC.
+temp_root="$RUNNER_TEMP"
+if [[ "$RUNNER_OS" == Windows ]]; then
+  temp_root=$(cygpath -u "$temp_root")
+fi
+v_root=$(mktemp -d "$temp_root/v.XXXXXX")
+git clone --quiet --depth 1 https://github.com/vlang/v.git "$v_root"
+git -C "$v_root" log -1 --format='V source %H'
 
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-git -C "$v_root" apply "$script_dir/../patches/v-gg-render-buffers.patch"
-git -C "$v_root" apply "$script_dir/../patches/v-gg-grow-text-atlas.patch"
-git -C "$v_root" apply --unidiff-zero "$script_dir/../patches/v-gg-load-swapchain.patch"
-git -C "$v_root" apply --unidiff-zero "$script_dir/../patches/v-gg-defer-font-init.patch"
-git -C "$v_root" apply --unidiff-zero "$script_dir/../patches/v-sokol-macos-hidden-window.patch"
+apply_patch() {
+  local patch="$script_dir/../patches/$1.patch"
+  if git -C "$v_root" apply --reverse --check "$patch" 2>/dev/null; then
+    return
+  fi
+  git -C "$v_root" apply "$patch"
+}
+
+apply_patch v-gg-render-buffers
+apply_patch v-gg-grow-text-atlas
+apply_patch v-gg-load-swapchain
+apply_patch v-gg-defer-font-init
+apply_patch v-sokol-macos-hidden-window
 if [[ "$RUNNER_OS" != Windows ]]; then
   # V emits some callback typedefs after their structs and can drop optional enum typedefs.
-  git -C "$v_root" apply "$script_dir/../patches/v-c-declarations.patch"
+  apply_patch v-c-declarations
 fi
 if [[ "$RUNNER_OS" == macOS ]]; then
   # Backport vlang/v@533482141e for the progress tint's linear sRGB conversion.
-  git -C "$v_root" apply "$script_dir/../patches/v-image-color-oklab.patch"
-  git -C "$v_root" apply "$script_dir/../patches/v-sokol-metal-formats.patch"
-  git -C "$v_root" apply "$script_dir/../patches/v-sokol-metal-shader-stages.patch"
-  git -C "$v_root" apply "$script_dir/../patches/v-sokol-metal-command-buffer.patch"
-  git -C "$v_root" apply "$script_dir/../patches/v-sokol-metal-inline-uniforms.patch"
-  git -C "$v_root" apply "$script_dir/../patches/v-sokol-macos-view-opacity.patch"
+  apply_patch v-image-color-oklab
+  apply_patch v-sokol-metal-formats
+  apply_patch v-sokol-metal-shader-stages
+  apply_patch v-sokol-metal-command-buffer
+  apply_patch v-sokol-metal-inline-uniforms
+  apply_patch v-sokol-macos-view-opacity
 fi
 if [[ "$RUNNER_OS" == Linux ]]; then
-  git -C "$v_root" apply "$script_dir/../patches/v-sokol-gl-contexts.patch"
+  apply_patch v-sokol-gl-contexts
 fi
 
 unset VEXE
 if [[ "$RUNNER_OS" == Windows ]]; then
-  (cd "$v_root" && cmd.exe //d //c 'makev.bat -gcc --local')
+  (cd "$v_root" && cmd.exe //d //c 'makev.bat -gcc')
   v_root=$(cygpath -am "$v_root")
   v_exe="$v_root/v.exe"
 else
-  make -C "$v_root" local=1 CC=clang VFLAGS='-cc clang'
+  make -C "$v_root" CC=clang VFLAGS='-cc clang'
   v_exe="$v_root/v"
 fi
 

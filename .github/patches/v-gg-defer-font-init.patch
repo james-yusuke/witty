@@ -1,101 +1,114 @@
 diff --git a/vlib/gg/gg.c.v b/vlib/gg/gg.c.v
+index 7c806ab2cd..72f09e1e64 100644
 --- a/vlib/gg/gg.c.v
 +++ b/vlib/gg/gg.c.v
-@@ -111,0 +112 @@
+@@ -109,6 +109,7 @@ pub:
+ 	retina        bool // TODO: implement or deprecate
+ 	resizable     bool = true // prevent user-initiated resizing when supported by the platform backend
+ 	user_data     voidptr // a custom pointer to the application data/instance. When it is not set explicitly, it will default to a pointer to the current gg.Context instance.
 +	defer_font_init bool // Let the window initialize fonts when it first draws text
-@@ -346 +347,48 @@
+ 	font_size     int     // TODO: implement or deprecate
+ 	create_window bool    // TODO: implement or deprecate
+ 	// window_user_ptr voidptr
+@@ -343,41 +344,8 @@ fn gg_init_sokol_window(user_data voidptr) {
+ 	// fb_w := sapp.width()
+ 	// fb_h := sapp.height()
+ 	// println('ctx.scale=${ctx.scale} is_high_dpi=${is_high_dpi} fb_w=${fb_w} fb_h=${fb_h}')
 -	// if ctx.config.init_text {
+-	// `os.is_file()` won't work on Android if the font file is embedded into the APK
+-	exists := $if !android { os.is_file(ctx.config.font_path) } $else { true }
+-	if ctx.config.font_path != '' && exists {
+-		// t := time.ticks()
+-		ctx.ft = new_ft(ctx,
+-			font_path:             ctx.config.font_path
+-			custom_bold_font_path: ctx.config.custom_bold_font_path
+-			scale:                 ctx.scale
+-		) or { panic('gg: failed to initialize font "${ctx.config.font_path}"') }
+-		// println('FT took ${time.ticks()-t} ms')
+-		ctx.font_inited = true
+-	} else {
+-		if ctx.config.font_bytes_normal.len > 0 {
+-			ctx.ft = new_ft(ctx,
+-				bytes_normal: ctx.config.font_bytes_normal
+-				bytes_bold:   ctx.config.font_bytes_bold
+-				bytes_mono:   ctx.config.font_bytes_mono
+-				bytes_italic: ctx.config.font_bytes_italic
+-				scale:        sapp.dpi_scale()
+-			) or { panic('gg: failed to initialize font from embedded bytes') }
+-			ctx.font_inited = true
+-		} else {
+-			sfont := font.default()
+-			if ctx.config.font_path != '' {
+-				eprintln('font file "${ctx.config.font_path}" does not exist, the system font (${sfont}) was used instead.')
+-			}
+-
+-			ctx.ft = new_ft(ctx,
+-				font_path:             sfont
+-				custom_bold_font_path: ctx.config.custom_bold_font_path
+-				scale:                 sapp.dpi_scale()
+-			) or { panic('gg: failed to initialize system font "${sfont}"') }
+-			ctx.font_inited = true
+-		}
 +	if !ctx.config.defer_font_init {
 +		ctx.init_font()
-+	}
-+
-+	// Pipeline
-+	ctx.pipeline = &PipelineContainer{}
-+	ctx.pipeline.init_pipeline(ctx.r)
-+
-+	ctx.timer = time.new_stopwatch()
-+	ctx.update_timer = time.new_stopwatch()
-+	if ctx.config.init_fn != unsafe { nil } {
-+		$if android {
-+			// NOTE on Android sokol can emit resize events *before* the init function is
-+			// called (Android has to initialize a lot more through the Activity system to
-+			// reach a valid coontext) and thus the user's code will miss the resize event.
-+			// To prevent this we emit a custom window resize event, if the screen size has
-+			// changed meanwhile.
-+			win_size := ctx.window_size()
-+			if ctx.width != win_size.width || ctx.height != win_size.height {
-+				ctx.set_cached_window_size(win_size.width, win_size.height)
-+				if ctx.config.resized_fn != unsafe { nil } {
-+					e := Event{
-+						typ:           .resized
-+						window_width:  ctx.width
-+						window_height: ctx.height
-+					}
-+					ctx.config.resized_fn(&e, ctx.user_data)
-+				}
+ 	}
+
+ 	// Pipeline
+@@ -421,6 +389,46 @@ fn gg_init_sokol_window(user_data voidptr) {
+ 	}
+ }
+
++// init_font initializes fonts for a live graphics context.
++pub fn (mut ctx Context) init_font() {
++	if ctx.font_inited { return }
++	// `os.is_file()` won't work on Android if the font file is embedded into the APK
++	exists := $if !android { os.is_file(ctx.config.font_path) } $else { true }
++	if ctx.config.font_path != '' && exists {
++		// t := time.ticks()
++		ctx.ft = new_ft(ctx,
++			font_path:             ctx.config.font_path
++			custom_bold_font_path: ctx.config.custom_bold_font_path
++			scale:                 ctx.scale
++		) or { panic('gg: failed to initialize font "${ctx.config.font_path}"') }
++		// println('FT took ${time.ticks()-t} ms')
++		ctx.font_inited = true
++	} else {
++		if ctx.config.font_bytes_normal.len > 0 {
++			ctx.ft = new_ft(ctx,
++				bytes_normal: ctx.config.font_bytes_normal
++				bytes_bold:   ctx.config.font_bytes_bold
++				bytes_mono:   ctx.config.font_bytes_mono
++				bytes_italic: ctx.config.font_bytes_italic
++				scale:        sapp.dpi_scale()
++			) or { panic('gg: failed to initialize font from embedded bytes') }
++			ctx.font_inited = true
++		} else {
++			sfont := font.default()
++			if ctx.config.font_path != '' {
++				eprintln('font file "${ctx.config.font_path}" does not exist, the system font (${sfont}) was used instead.')
 +			}
-+		}
-+		ctx.config.init_fn(ctx.user_data)
-+	}
-+	ctx.has_started = true
-+	// Create images now that we can do that after sg is inited
-+	if ctx.native_rendering {
-+		return
-+	}
 +
-+	for i in 0 .. ctx.image_cache.len {
-+		if ctx.image_cache[i].simg.id == 0 {
-+			ctx.image_cache[i].init_sokol_image()
++			ctx.ft = new_ft(ctx,
++				font_path:             sfont
++				custom_bold_font_path: ctx.config.custom_bold_font_path
++				scale:                 sapp.dpi_scale()
++			) or { panic('gg: failed to initialize system font "${sfont}"') }
++			ctx.font_inited = true
 +		}
 +	}
 +}
 +
-+// init_font initializes fonts for a live graphics context.
-+pub fn (mut ctx Context) init_font() {
-+	if ctx.font_inited { return }
-@@ -382,40 +429,0 @@
--
--	// Pipeline
--	ctx.pipeline = &PipelineContainer{}
--	ctx.pipeline.init_pipeline(ctx.r)
--
--	ctx.timer = time.new_stopwatch()
--	ctx.update_timer = time.new_stopwatch()
--	if ctx.config.init_fn != unsafe { nil } {
--		$if android {
--			// NOTE on Android sokol can emit resize events *before* the init function is
--			// called (Android has to initialize a lot more through the Activity system to
--			// reach a valid coontext) and thus the user's code will miss the resize event.
--			// To prevent this we emit a custom window resize event, if the screen size has
--			// changed meanwhile.
--			win_size := ctx.window_size()
--			if ctx.width != win_size.width || ctx.height != win_size.height {
--				ctx.set_cached_window_size(win_size.width, win_size.height)
--				if ctx.config.resized_fn != unsafe { nil } {
--					e := Event{
--						typ:           .resized
--						window_width:  ctx.width
--						window_height: ctx.height
--					}
--					ctx.config.resized_fn(&e, ctx.user_data)
--				}
--			}
--		}
--		ctx.config.init_fn(ctx.user_data)
--	}
--	ctx.has_started = true
--	// Create images now that we can do that after sg is inited
--	if ctx.native_rendering {
--		return
--	}
--
--	for i in 0 .. ctx.image_cache.len {
--		if ctx.image_cache[i].simg.id == 0 {
--			ctx.image_cache[i].init_sokol_image()
--		}
--	}
-@@ -610 +618,3 @@
+ fn gg_frame_fn(mut ctx Context) {
+ 	ctx.frame++
+ 	if ctx.config.frame_fn == unsafe { nil } {
+@@ -607,7 +615,9 @@ fn gg_event_fn(ce voidptr, user_data voidptr) {
+ 			// framebuffer the design size was fitted to; dpi_scale would
+ 			// reset that fit to 1.
+ 			ctx.set_scale()
 -			ctx.ft.scale = ctx.scale
 +			if ctx.font_inited {
 +				ctx.ft.scale = ctx.scale
 +			}
+ 			ctx.set_cached_window_size(e.window_width, e.window_height)
+ 			if ctx.config.resized_fn != unsafe { nil } {
+ 				ctx.config.resized_fn(e, ctx.user_data)

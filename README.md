@@ -7,7 +7,7 @@ A translated fork of Ghostty
 
 ## Building on Linux
 
-Witty uses UI2 for its Linux desktop interface. Install `make`, the V revision pinned in CI, and the Linux dependencies listed in the CI workflow. [V compiler setup](.github/scripts/install-v.sh) · [Linux dependencies](.github/workflows/ci.yml)
+Witty uses UI2 for its Linux desktop interface. Install `make`, V from the latest upstream source with Witty's CI patches, and the Linux dependencies listed in the CI workflow. [V compiler setup](.github/scripts/install-v.sh) · [Linux dependencies](.github/workflows/ci.yml)
 
 Run this command from the repository root.
 
@@ -27,7 +27,7 @@ Run the installed application with `./v-out/bin/witty`.
 
 ## Building on macOS and Windows
 
-The desktop app uses UI2 on macOS, Windows, and Linux. Run `make` with the pinned V compiler and build dependencies from the corresponding CI job. On Windows, use Git Bash with the MinGW toolchain and Clang on `PATH`. The Windows terminal window requires an OpenGL 4.3 driver.
+The desktop app uses UI2 on macOS, Windows, and Linux. Run `make` with the latest V compiler set up by CI and the build dependencies from the corresponding job. On Windows, use Git Bash with the MinGW toolchain and Clang on `PATH`. The Windows terminal window requires an OpenGL 4.3 driver.
 
 The macOS bundle installs to `v-out/Witty.app`. The Windows desktop executable installs to `v-out/bin/witty.exe`. The Windows release also provides a separate `libwitty-vt.dll` archive for embedders.
 
