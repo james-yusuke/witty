@@ -56,6 +56,7 @@ namespace spv {
 }
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <set>
@@ -244,7 +245,7 @@ public:
     Id makeDebugValue(Id const debugLocalVariable, Id const value);
     Id makeDebugFunctionType(Id returnType, const std::vector<Id>& paramTypes);
     Id makeDebugFunction(Function* function, Id nameId, Id funcTypeId);
-    Id makeDebugLexicalBlock(uint32_t line);
+    Id makeDebugLexicalBlock(std::uint32_t line);
     std::string unmangleFunctionName(std::string const& name) const;
     void setupDebugFunctionEntry(Function* function, const char* name, int line, 
                                  const std::vector<Id>& paramTypes,
@@ -441,7 +442,7 @@ public:
     void makeReturn(bool implicit, Id retVal = 0);
 
     // Initialize state and generate instructions for new lexical scope
-    void enterLexicalBlock(uint32_t line);
+    void enterLexicalBlock(std::uint32_t line);
 
     // Set state and generate instructions to exit current lexical scope
     void leaveLexicalBlock();

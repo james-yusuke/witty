@@ -22,8 +22,7 @@ pub fn archive_path(repo_root string, library string) string {
 	return os.join_path(repo_root, '.witty-build', 'native', 'lib${library}.a')
 }
 
-// Translates pkg/glslang/build.zig and pkg/spirv-cross/build.zig. Upstream C++
-// files remain unchanged; only the build-system interface differs.
+// Translates pkg/glslang/build.zig and pkg/spirv-cross/build.zig for the bundled sources.
 pub fn build(repo_root string, options Options) ![]string {
 	mut result := []string{}
 	for library in ['glslang', 'spirv_cross'] {
