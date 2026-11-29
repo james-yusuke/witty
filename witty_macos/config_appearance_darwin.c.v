@@ -57,12 +57,10 @@ pub fn stop_application_appearance_callback() {
 	g_application_appearance_callback = unsafe { nil }
 }
 
-// AppDelegate.syncAppearance and NSAppearance.init(ghosttyConfig:) project
-// window-theme onto NSApplication, independently of per-surface appearance.
-pub fn sync_native_application_appearance(config NativeWindowConfig) {
-	name := match config.theme {
+fn configured_native_appearance(theme int, background u32) ObjId {
+	name := match theme {
 		0 {
-			if native_color_luminance(config.background) > 0.5 {
+			if native_color_luminance(background) > 0.5 {
 				'NSAppearanceNameAqua'
 			} else {
 				'NSAppearanceNameDarkAqua'
@@ -79,9 +77,19 @@ pub fn sync_native_application_appearance(config NativeWindowConfig) {
 		}
 	}
 
-	msg_void1(shared_app(), 'setAppearance:', if name.len > 0 {
+	return if name.len > 0 {
 		msg_id1(get_class('NSAppearance'), 'appearanceNamed:', nsstring(name))
 	} else {
 		nil_obj()
-	})
+	}
+}
+
+// AppDelegate.syncAppearance projects window-theme onto NSApplication,
+// independently of per-surface appearance.
+pub fn sync_native_application_appearance(config NativeWindowConfig) {
+	msg_void1(shared_app(), 'setAppearance:', configured_native_appearance(config.theme, config.background))
+}
+
+pub fn sync_native_window_appearance(window voidptr, theme int, background u32) {
+	msg_void1(window, 'setAppearance:', configured_native_appearance(theme, background))
 }

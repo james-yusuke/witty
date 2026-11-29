@@ -30,14 +30,15 @@ static inline void witty_ui2_macos_set_display_p3(void *window) {
     CGColorSpaceRelease(space);
 }
 
-static inline void witty_ui2_macos_set_translucent(void *window, bool translucent) {
+static inline void witty_ui2_macos_set_background(void *window, uint32_t color, bool translucent, bool shadow) {
     NSWindow *native = (NSWindow *)window;
     CALayer *layer = native.contentView.layer;
     if (![layer isKindOfClass:[CAMetalLayer class]]) return;
-    if (native.isOpaque == translucent) {
-        native.backgroundColor = translucent ? NSColor.clearColor : NSColor.windowBackgroundColor;
-        native.opaque = !translucent;
-    }
+    native.backgroundColor = translucent ? [NSColor.whiteColor colorWithAlphaComponent:0.001]
+        : [NSColor colorWithSRGBRed:((color >> 16) & 255) / 255.0
+            green:((color >> 8) & 255) / 255.0 blue:(color & 255) / 255.0 alpha:1];
+    native.hasShadow = shadow;
+    native.opaque = !translucent;
     layer.opaque = !translucent;
 }
 

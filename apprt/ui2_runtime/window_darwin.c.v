@@ -11,7 +11,7 @@ fn C.witty_ui2_macos_resize(window voidptr, width f64, height f64) bool
 fn C.witty_ui2_macos_scale(window voidptr) f64
 fn C.witty_ui2_macos_quit()
 fn C.witty_ui2_macos_set_display_p3(window voidptr)
-fn C.witty_ui2_macos_set_translucent(window voidptr, translucent bool)
+fn C.witty_ui2_macos_set_background(window voidptr, color u32, translucent bool, shadow bool)
 fn C.witty_ui2_macos_configure_render_targets(window voidptr)
 
 fn identify_window(_ string) {}
@@ -24,8 +24,11 @@ fn configure_window_colorspace() {
 
 fn configure_window_background(config &configpkg.Config) {
 	window := sapp.macos_get_window()
+	color := config.background
+	rgb := u32(color.r) << 16 | u32(color.g) << 8 | u32(color.b)
+	macos.sync_native_window_appearance(window, int(config.window_theme), rgb)
 	translucent := config.background_opacity < 1
-	C.witty_ui2_macos_set_translucent(window, translucent)
+	C.witty_ui2_macos_set_background(window, rgb, translucent, config.macos_window_shadow)
 	blur := config.background_blur.cval()
 	// Glass materials have their own backdrop. Only pass numeric radii to WindowServer.
 	macos.set_window_background_blur(window, if translucent && blur > 0 { blur } else { i16(0) })

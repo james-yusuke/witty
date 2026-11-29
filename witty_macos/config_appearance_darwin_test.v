@@ -62,3 +62,24 @@ fn test_application_appearance_source_auto_luminance_and_system_branches() {
 	sync_native_application_appearance(NativeWindowConfig{ theme: 1 })
 	assert is_nil(msg_id(shared_app(), 'appearance'))
 }
+
+fn test_window_appearance_replaces_the_previous_theme() {
+	app_init()
+	view := create_window(200, 120, 'window appearance')
+	window := msg_id(view, 'window')
+	defer {
+		msg_void(window, 'close')
+		msg_void(window, 'release')
+	}
+
+	sync_native_window_appearance(window, 3, 0xffffff)
+	assert native_appearance_is_dark(msg_id(window, 'effectiveAppearance'))
+	sync_native_window_appearance(window, 2, 0x000000)
+	assert !native_appearance_is_dark(msg_id(window, 'effectiveAppearance'))
+	sync_native_window_appearance(window, 0, 0x000000)
+	assert native_appearance_is_dark(msg_id(window, 'effectiveAppearance'))
+	sync_native_window_appearance(window, 0, 0xffffff)
+	assert !native_appearance_is_dark(msg_id(window, 'effectiveAppearance'))
+	sync_native_window_appearance(window, 1, 0xffffff)
+	assert is_nil(msg_id(window, 'appearance'))
+}
