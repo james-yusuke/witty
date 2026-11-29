@@ -1,3 +1,11 @@
+`transmitImage` now takes a vlib `image.Image` and encodes PNG with vlib's
+`image.png`, so its `M` corpus records and the `width_*_cast`, `height_cast`
+and `png_header` traps no longer match the Source: the V side reports `nrgba`
+and the packed pixel length instead of zigimg's converted pixel format, sends
+real PNG data instead of the locked zigimg writer's signature-only output, and
+returns `ImageTooLarge` instead of panicking on dimensions above 65535. The
+`G`, `L` and `T` records and the path/encoded traps still compare unchanged.
+
 This proof calls public `Image.draw`, `cellSize`, `transmitLocalImagePath`,
 `transmitPreEncodedImage` and `transmitImage` on unchanged pinned dependencies.
 Source bodies and private visibility are not edited.

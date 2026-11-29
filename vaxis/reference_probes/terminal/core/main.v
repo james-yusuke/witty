@@ -4,12 +4,11 @@ import os
 import strings
 import encoding.hex
 import vaxis
-import zigimg
 
 fn new_terminal(w u16, h u16, bh u16) !vaxis.Terminal {
 	pair := vaxis.TerminalPty{ pty: os.File{ fd: -1 }, tty: os.File{ fd: -1 } }
 	mut storage := []u8{len: 8}
-	mut t := vaxis.Terminal{ scrollback_size: bh - h, pty: pair, pty_writer: zigimg.WriteStream.init_memory(mut storage), cmd: vaxis.TerminalCommand{ argv: [], working_directory: none, env_map: unsafe { nil }, pty: pair }, front_screen: vaxis.TerminalScreen.new(w, h)!, back_screen_pri: vaxis.TerminalScreen.new(w, bh)!, back_screen_alt: vaxis.TerminalScreen.new(w, h)!, tab_stops: [] }
+	mut t := vaxis.Terminal{ scrollback_size: bh - h, pty: pair, pty_writer: vaxis.WriteStream.init_memory(mut storage), cmd: vaxis.TerminalCommand{ argv: [], working_directory: none, env_map: unsafe { nil }, pty: pair }, front_screen: vaxis.TerminalScreen.new(w, h)!, back_screen_pri: vaxis.TerminalScreen.new(w, bh)!, back_screen_alt: vaxis.TerminalScreen.new(w, h)!, tab_stops: [] }
 	for col := u16(0); col < w; col += 8 { t.tab_stops << col }
 	return t
 }
@@ -69,7 +68,7 @@ fn update(p []string, path string) !string {
 	mut file := os.open_file(path, 'w+')!
 	defer { file.close() }
 	mut bytes := []u8{len: p[1].int()}
-	t.pty_writer = zigimg.WriteStream.init_file_streaming(file, mut bytes)
+	t.pty_writer = vaxis.WriteStream.init_file_streaming(file, mut bytes)
 	mut writer := t.get_pty_writer()
 	writer.write_all(p[2].bytes())!
 	mut result := 'ok'

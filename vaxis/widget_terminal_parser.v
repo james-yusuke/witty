@@ -1,6 +1,5 @@
 module vaxis
 
-import zigimg
 
 pub struct TerminalPrint {
 pub:
@@ -53,7 +52,7 @@ pub mut:
 	pending_byte ?u8
 }
 
-pub fn (mut parser TerminalParser) parse_reader(mut reader zigimg.ReadStream) !TerminalParseEvent {
+pub fn (mut parser TerminalParser) parse_reader(mut reader ReadStream) !TerminalParseEvent {
 	parser.buf.clear()
 	for {
 		byte := if pending := parser.pending_byte { pending } else { reader.take_byte()! }
@@ -124,7 +123,7 @@ fn terminal_utf8_length(byte u8) !int {
 	}
 }
 
-fn (mut parser TerminalParser) parse_ground(mut reader zigimg.ReadStream) !TerminalParseEvent {
+fn (mut parser TerminalParser) parse_ground(mut reader ReadStream) !TerminalParseEvent {
 	if parser.buf.len == 0 { panic('Assertion failed') }
 	mut scratch := []u8{len: 1}
 	first_length := terminal_utf8_length(parser.buf[0])!
@@ -156,7 +155,7 @@ fn (mut parser TerminalParser) parse_ground(mut reader zigimg.ReadStream) !Termi
 	return error('EndOfStream')
 }
 
-fn (mut parser TerminalParser) parse_escape(mut reader zigimg.ReadStream) !TerminalParseEvent {
+fn (mut parser TerminalParser) parse_escape(mut reader ReadStream) !TerminalParseEvent {
 	for {
 		byte := reader.take_byte()!
 		if byte >= 0x20 && byte <= 0x2f {
@@ -170,11 +169,11 @@ fn (mut parser TerminalParser) parse_escape(mut reader zigimg.ReadStream) !Termi
 	return error('EndOfStream')
 }
 
-fn terminal_discard_one(mut reader zigimg.ReadStream) ! {
+fn terminal_discard_one(mut reader ReadStream) ! {
 	reader.discard_all(1)!
 }
 
-fn terminal_skip_until_st(mut reader zigimg.ReadStream) ! {
+fn terminal_skip_until_st(mut reader ReadStream) ! {
 	for {
 		if reader.take_byte()! == 0x1b {
 			break
@@ -182,7 +181,7 @@ fn terminal_skip_until_st(mut reader zigimg.ReadStream) ! {
 	}
 }
 
-fn (mut parser TerminalParser) parse_apc(mut reader zigimg.ReadStream) !TerminalParseEvent {
+fn (mut parser TerminalParser) parse_apc(mut reader ReadStream) !TerminalParseEvent {
 	for {
 		byte := reader.take_byte()!
 		match byte {
@@ -203,7 +202,7 @@ fn (mut parser TerminalParser) parse_apc(mut reader zigimg.ReadStream) !Terminal
 	return error('EndOfStream')
 }
 
-fn (mut parser TerminalParser) parse_osc(mut reader zigimg.ReadStream) !TerminalParseEvent {
+fn (mut parser TerminalParser) parse_osc(mut reader ReadStream) !TerminalParseEvent {
 	for {
 		byte := reader.take_byte()!
 		match byte {
@@ -229,7 +228,7 @@ fn (mut parser TerminalParser) parse_osc(mut reader zigimg.ReadStream) !Terminal
 	return error('EndOfStream')
 }
 
-fn (mut parser TerminalParser) parse_csi(mut reader zigimg.ReadStream) !TerminalParseEvent {
+fn (mut parser TerminalParser) parse_csi(mut reader ReadStream) !TerminalParseEvent {
 	mut intermediate := ?u8(none)
 	mut marker := ?u8(none)
 	for {

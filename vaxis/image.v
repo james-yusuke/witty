@@ -1,8 +1,12 @@
 module vaxis
 
 import encoding.base64
+import image as vimage
+import image.color as vcolor
+import image.decoders.decoder as vdecoder
+import image.png as vpng
+import os
 import strings
-import zigimg
 
 pub enum ImageTransmitFormat as u8 {
 	rgb
@@ -52,46 +56,61 @@ pub:
 // Image.Source's path/memory union in pinned vaxis.
 pub type ImageSource = ImageSourcePath | ImageSourceMemory
 
-// Vaxis.zig transmitImage. The existing V IoWriter adapter returns the exact
-// transmission bytes so callers can write them through their terminal writer.
-pub fn (mut vx Vaxis) transmit_image(mut image zigimg.Image, format ImageTransmitFormat) !ImageTransmission {
+// image_pixel_bytes returns the pixels of image row by row, as RGB (3 bytes per
+// pixel) or non-premultiplied RGBA (4 bytes per pixel).
+fn image_pixel_bytes(image vimage.Image, alpha bool) []u8 {
+	bounds := image.bounds()
+	channels := if alpha { 4 } else { 3 }
+	mut bytes := []u8{cap: bounds.dx() * bounds.dy() * channels}
+	for y in bounds.min.y .. bounds.max.y {
+		for x in bounds.min.x .. bounds.max.x {
+			if alpha {
+				c := vcolor.to_nrgba(image.at(x, y))
+				bytes << [c.r, c.g, c.b, c.a]
+			} else {
+				// Without an alpha channel, translucent pixels are composited onto black.
+				c := vcolor.to_rgba(image.at(x, y))
+				bytes << [c.r, c.g, c.b]
+			}
+		}
+	}
+	return bytes
+}
+
+// Vaxis.zig transmitImage. The image is sent as raw RGB, raw RGBA, or a PNG
+// encoded with vlib's image.png; the caller writes the returned sequence.
+pub fn (mut vx Vaxis) transmit_image(image vimage.Image, format ImageTransmitFormat) !ImageTransmission {
 	if !vx.caps.kitty_graphics { return error('NoGraphicsCapability') }
+	bounds := image.bounds()
+	if bounds.dx() > 65535 || bounds.dy() > 65535 {
+		return error('ImageTooLarge')
+	}
 	bytes := match format {
-		.png {
-			// Preserve the original fixed allocation of imageByteSize, including
-			// WriteFailed for PNG output that does not fit that capacity.
-			mut buffer := []u8{len: int(image.image_byte_size())}
-			image.write_to_memory(mut buffer, zigimg.PngEncoderOptions{})!
-		}
-		.rgb {
-			image.convert(.rgb24)!
-			image.raw_bytes()
-		}
-		.rgba {
-			image.convert(.rgba32)!
-			image.raw_bytes()
-		}
+		.png { vpng.encode_to_bytes(image)! }
+		.rgb { image_pixel_bytes(image, false) }
+		.rgba { image_pixel_bytes(image, true) }
 	}
 
 	encoded := base64.encode(bytes)
-	if image.width > 65535 || image.height > 65535 {
-		panic('integer does not fit in destination type')
-	}
-	return vx.transmit_pre_encoded_image(encoded, u16(image.width), u16(image.height), format)
+	return vx.transmit_pre_encoded_image(encoded, u16(bounds.dx()), u16(bounds.dy()), format)
 }
 
-// Vaxis.zig loadImage: capability check precedes decoding; the path reader
-// uses the source's 1 MiB buffer; decoded pixels are released after transmit.
+// Vaxis.zig loadImage: the capability check precedes decoding. The bytes are
+// decoded by vlib's image.decoders (PNG, JPEG, GIF, BMP, WEBP, TIFF) and
+// transmitted as PNG.
 pub fn (mut vx Vaxis) load_image(source ImageSource) !ImageTransmission {
 	if !vx.caps.kitty_graphics { return error('NoGraphicsCapability') }
-	mut read_buffer := []u8{len: 1024 * 1024}
-	mut image := match source {
-		ImageSourcePath { zigimg.Image.from_file_path(source.path, mut read_buffer)! }
-		ImageSourceMemory { zigimg.Image.from_memory(source.bytes)! }
+	bytes := match source {
+		ImageSourcePath { os.read_bytes(source.path)! }
+		ImageSourceMemory { source.bytes }
 	}
-
-	defer { image.deinit() }
-	return vx.transmit_image(mut image, .png)
+	decoded := vdecoder.decode(bytes)!
+	image := vimage.NRGBA{
+		pix:    decoded.rgba
+		stride: decoded.width * 4
+		rect:   vimage.rect(0, 0, decoded.width, decoded.height)
+	}
+	return vx.transmit_image(image, .png)
 }
 
 pub fn (img Image) draw(win Window, opts ImageDrawOptions) ! {

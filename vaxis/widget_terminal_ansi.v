@@ -1,6 +1,5 @@
 module vaxis
 
-import zigimg
 
 // widgets.terminal.ansi is flattened under Terminal* names.
 pub enum TerminalC0 as u8 {
@@ -69,7 +68,7 @@ fn (seq TerminalCsi) format_text() string {
 	return text
 }
 
-pub fn (seq TerminalCsi) format(mut writer zigimg.WriteStream) ! {
+pub fn (seq TerminalCsi) format(mut writer WriteStream) ! {
 	writer.write_all(seq.format_text().bytes())!
 }
 

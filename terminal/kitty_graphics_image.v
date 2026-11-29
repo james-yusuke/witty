@@ -113,7 +113,7 @@ module terminal
 // RenderPlacement (placement rendering information) types.
 import os
 import time
-import zigimg
+import compress.zlib
 import log
 import wuffs.png as wuffs_png
 
@@ -542,12 +542,42 @@ fn (mut self LoadingImage) decompress() ! {
 }
 
 fn (mut self LoadingImage) decompress_zlib() ! {
-	decompressed := zigimg.decode_zlib_bounded(self.data, uint(max_image_size)) or {
+	decompressed := decode_zlib_bounded(self.data, max_image_size) or {
 		log.warn('failed to read decompressed data: ${err}')
 		return error('DecompressionFailed')
 	}
 	self.data = decompressed
 	self.image.compression = .none_
+}
+
+struct BoundedInflate {
+mut:
+	out       []u8
+	limit     int
+	too_large bool
+}
+
+fn bounded_inflate_chunk(chunk []u8, userdata voidptr) int {
+	mut state := unsafe { &BoundedInflate(userdata) }
+	if chunk.len > state.limit - state.out.len {
+		state.too_large = true
+		return 0
+	}
+	state.out << chunk
+	return chunk.len
+}
+
+// decode_zlib_bounded inflates a zlib stream, failing once the output would
+// exceed limit bytes instead of allocating the whole expansion first.
+fn decode_zlib_bounded(data []u8, limit int) ![]u8 {
+	mut state := &BoundedInflate{
+		limit: limit
+	}
+	zlib.decompress_with_callback(data, bounded_inflate_chunk, state)!
+	if state.too_large {
+		return error('StreamTooLong')
+	}
+	return state.out
 }
 
 // Decode the data as PNG. This will also update the image dimensions.

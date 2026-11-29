@@ -1,10 +1,9 @@
 module vaxis
 
-import zigimg
 
 // src/widgets/terminal/key.zig. The source currently supports legacy presses;
 // releases are empty, and nonzero Kitty flags on a press remain unreachable.
-pub fn terminal_key_encode(mut writer zigimg.WriteStream, key Key, press bool, flags KittyFlags) ! {
+pub fn terminal_key_encode(mut writer WriteStream, key Key, press bool, flags KittyFlags) ! {
 	if !press { return }
 	if flags.int() != 0 { panic('reached unreachable code') }
 	if text := key.text { writer.write_all(text.bytes())!; return }

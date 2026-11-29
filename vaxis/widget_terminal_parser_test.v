@@ -1,9 +1,8 @@
 module vaxis
 
-import zigimg
 
 fn test_terminal_parser_borrows_sequence_bytes_and_retains_control_pending_byte() {
-	mut reader := zigimg.ReadStream.init_memory('\x1bA\x1bBword\x07'.bytes())
+	mut reader := ReadStream.init_memory('\x1bA\x1bBword\x07'.bytes())
 	mut parser := TerminalParser{ buf: []u8{cap: 128} }
 	first := parser.parse_reader(mut reader)!
 	match first {
@@ -41,7 +40,7 @@ fn test_terminal_parser_borrows_sequence_bytes_and_retains_control_pending_byte(
 }
 
 fn test_terminal_parser_preserves_escape_skip_and_partial_utf8_behavior() {
-	mut reader := zigimg.ReadStream.init_memory('\x1bPdiscard\x1bQ\x1b !A\x1b]0;name\x1b'.bytes())
+	mut reader := ReadStream.init_memory('\x1bPdiscard\x1bQ\x1b !A\x1b]0;name\x1b'.bytes())
 	mut parser := TerminalParser{}
 	skipped := parser.parse_reader(mut reader)!
 	match skipped {
@@ -67,14 +66,14 @@ fn test_terminal_parser_preserves_escape_skip_and_partial_utf8_behavior() {
 		assert err.msg() == 'EndOfStream'
 	}
 	assert osc_failed && parser.buf.bytestr() == '0;name'
-	mut partial := zigimg.ReadStream.init_memory([u8(0xe2), 0x82])
+	mut partial := ReadStream.init_memory([u8(0xe2), 0x82])
 	mut failed := false
 	parser.parse_reader(mut partial) or {
 		failed = true
 		assert err.msg() == 'EOF'
 	}
 	assert failed && parser.buf == [u8(0xe2), 0x82]
-	mut invalid := zigimg.ReadStream.init_memory([u8(0x80)])
+	mut invalid := ReadStream.init_memory([u8(0x80)])
 	failed = false
 	parser.parse_reader(mut invalid) or {
 		failed = true

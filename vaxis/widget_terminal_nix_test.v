@@ -1,7 +1,6 @@
 module vaxis
 
 import os
-import zigimg
 
 fn terminal_test_widget(width u16, height u16) !Terminal {
 	pair := TerminalPty{
@@ -16,7 +15,7 @@ fn terminal_test_widget(width u16, height u16) !Terminal {
 	mut widget := Terminal{
 		scrollback_size: 0
 		pty:             pair
-		pty_writer:      zigimg.WriteStream.init_memory(mut storage)
+		pty_writer:      WriteStream.init_memory(mut storage)
 		cmd:             TerminalCommand{
 			argv:              []
 			working_directory: none
@@ -59,7 +58,7 @@ fn test_terminal_controls_draw_and_key_writer() {
 	assert cell.char_.grapheme == 'x'
 	assert !widget.dirty
 	mut out := []u8{len: 64}
-	widget.pty_writer = zigimg.WriteStream.init_memory(mut out)
+	widget.pty_writer = WriteStream.init_memory(mut out)
 	widget.update(TerminalInputEvent(TerminalKeyPress{
 		key: Key{
 			codepoint: u32(`a`)
@@ -103,7 +102,7 @@ fn test_terminal_pending_events_and_command_kill_without_pid() {
 
 fn test_terminal_print_keeps_parser_accepted_malformed_utf8_bytes() {
 	for bytes in [[u8(0xe1), 0x80, `a`], [u8(0xf0), 0x9f, `a`, `b`]] {
-		mut reader := zigimg.ReadStream.init_memory(bytes)
+		mut reader := ReadStream.init_memory(bytes)
 		mut parser := TerminalParser{}
 		event := parser.parse_reader(mut reader)!
 		mut widget := terminal_test_widget(8, 2)!

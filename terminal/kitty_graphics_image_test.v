@@ -1,5 +1,6 @@
 module terminal
 
+import compress.zlib
 import os
 
 // Tests for Kitty graphics protocol image loading.
@@ -521,4 +522,23 @@ fn test_kitty_temp_dir_uses_source_selection_and_realpath() ! {
 	assert is_path_in_temp_dir('/arbitrary/tty-graphics-protocol')
 	os.setenv('TMPDIR', '/tmp', true)
 	assert is_path_in_temp_dir(os.real_path('/tmp') + '/tty-graphics-protocol')
+}
+
+fn test_decode_zlib_bounded_inflates_up_to_the_limit() {
+	payload := []u8{len: 1000, init: u8(index % 7)}
+	compressed := zlib.compress(payload)!
+	assert decode_zlib_bounded(compressed, payload.len)! == payload
+	decode_zlib_bounded(compressed, payload.len - 1) or {
+		assert err.msg() == 'StreamTooLong'
+		return
+	}
+	assert false, 'output beyond the limit must fail'
+}
+
+fn test_decode_zlib_bounded_rejects_corrupt_streams() {
+	mut compressed := zlib.compress('kitty graphics'.bytes())!
+	compressed[compressed.len - 1] ^= 0xff
+	if _ := decode_zlib_bounded(compressed, 1024) {
+		assert false, 'a bad checksum must fail'
+	}
 }

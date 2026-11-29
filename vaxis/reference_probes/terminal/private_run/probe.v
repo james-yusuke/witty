@@ -3,7 +3,6 @@ module vaxis
 import os
 import encoding.hex
 import strings
-import zigimg
 
 fn private_run_decode(text string) []u8 { return hex.decode(text) or { panic(err) } }
 fn private_run_color(value Color) u32 {
@@ -49,7 +48,7 @@ fn private_run_case(p []string, input_path string, response_path string) string 
 	mut terminal := Terminal{
 		scrollback_size: 0
 		pty: pty
-		pty_writer: zigimg.WriteStream.init_file_streaming(output, mut write_buf)
+		pty_writer: WriteStream.init_file_streaming(output, mut write_buf)
 		cmd: TerminalCommand{argv:['true'],working_directory:none,env_map:&environment,pty:pty}
 		front_screen: TerminalScreen.new(w,h) or { panic(err) }
 		back_screen_pri: TerminalScreen.new(w,h) or { panic(err) }

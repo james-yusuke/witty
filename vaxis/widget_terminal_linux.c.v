@@ -1,7 +1,6 @@
 module vaxis
 
 import os
-import zigimg
 
 fn C.witty_terminal_open(path &char) int
 fn C.witty_terminal_unlockpt(fd int) int
@@ -109,7 +108,7 @@ pub fn Terminal.init(argv []string, env_map &map[string]string, opts TerminalOpt
 	}
 	return Terminal{
 		pty:             pty
-		pty_writer:      zigimg.WriteStream.init_file_streaming(pty.pty, mut write_buf)
+		pty_writer:      WriteStream.init_file_streaming(pty.pty, mut write_buf)
 		cmd:             TerminalCommand{
 			argv:              argv
 			env_map:           unsafe { env_map }

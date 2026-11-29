@@ -1,23 +1,35 @@
 module main
 
 import vaxis as v
-import zigimg as z
+import image
 import encoding.hex
 import os
 
 __global (
 	observed       = &v.Vaxis(unsafe { nil })
-	observed_image = &z.Image(unsafe { nil })
 	observed_path  string
 )
 
 fn observe() {
 	if observed == unsafe { nil } { return }
 	mut state := '${observed.next_img_id}'
-	if observed_image != unsafe { nil } {
-		state += '|${observed_image.pixel_format()}|${observed_image.raw_bytes().len}'
-	}
 	os.write_file(observed_path, state) or {}
+}
+
+// rgb_image builds an opaque NRGBA image from packed RGB bytes; missing bytes are zero.
+fn rgb_image(width int, height int, rgb []u8) image.NRGBA {
+	mut pix := []u8{len: width * height * 4}
+	for i in 0 .. width * height {
+		for c in 0 .. 3 {
+			if i * 3 + c < rgb.len { pix[i * 4 + c] = rgb[i * 3 + c] }
+		}
+		pix[i * 4 + 3] = 255
+	}
+	return image.NRGBA{
+		pix:    pix
+		stride: width * 4
+		rect:   image.rect(0, 0, width, height)
+	}
 }
 
 fn n(p []string, i int) u16 {
@@ -123,14 +135,13 @@ fn record(p []string, id int) string {
 				v.ImageTransmission{}
 			}
 		} else if p[0] == 'M' {
-			mut img := z.Image.from_raw_pixels(uint(p[3].u64()), uint(p[4].u64()), payload,
-				.rgb24) or { panic(err) }
-			packet := vx.transmit_image(mut img, format) or {
+			img := rgb_image(int(p[3].u64()), int(p[4].u64()), payload)
+			packet := vx.transmit_image(img, format) or {
 				out += 'E${err.msg()}'
 				succeeded = false
 				v.ImageTransmission{}
 			}
-			out += '|${img.pixel_format()}|${img.raw_bytes().len}|'
+			out += '|nrgba|${img.pix.len}|'
 			packet
 		} else {
 			vx.transmit_pre_encoded_image(payload.bytestr(), n(p, 3), n(p, 4), format) or {
@@ -165,18 +176,14 @@ fn trap(name string, path string) {
 		vx.transmit_pre_encoded_image('x', 1, 1, .png) or { panic(err) }
 	} else {
 		vx.next_img_id = 17
-		image := z.Image.from_raw_pixels(uint(if name == 'height_cast' { 1 } else { 65536 }), uint(if name == 'height_cast' {
+		img := rgb_image(if name == 'height_cast' { 1 } else { 65536 }, if name == 'height_cast' {
 			65536
 		} else if name == 'png_header' {
 			0
 		} else {
 			1
-		}), [u8(1), 2, 3, 4, 5, 6, 7, 8, 9], .rgb24) or { panic(err) }
-		mut img := &z.Image{
-			...image
-		}
-		observed_image = img
-		vx.transmit_image(mut img, if name == 'width_rgba_cast' {
+		}, [u8(1), 2, 3, 4, 5, 6, 7, 8, 9])
+		vx.transmit_image(img, if name == 'width_rgba_cast' {
 			.rgba
 		} else if name in ['width_png_cast', 'png_header'] {
 			.png

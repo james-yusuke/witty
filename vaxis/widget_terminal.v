@@ -3,7 +3,6 @@ module vaxis
 import os
 import log
 import sync
-import zigimg
 
 pub struct TerminalExited {}
 
@@ -74,7 +73,7 @@ pub struct Terminal {
 pub mut:
 	scrollback_size   u16                @[required]
 	pty               TerminalPty        @[required]
-	pty_writer        zigimg.WriteStream @[required]
+	pty_writer        WriteStream @[required]
 	cmd               TerminalCommand    @[required]
 	thread            ?voidptr
 	front_screen      TerminalScreen @[required]
@@ -133,7 +132,7 @@ pub fn (mut terminal Terminal) update(event TerminalInputEvent) ! {
 	terminal_key_encode(mut writer, event.key, true, terminal.back_screen.csi_u_flags)!
 }
 
-pub fn (mut terminal Terminal) get_pty_writer() &zigimg.WriteStream {
+pub fn (mut terminal Terminal) get_pty_writer() &WriteStream {
 	return unsafe { &terminal.pty_writer }
 }
 
@@ -246,7 +245,7 @@ fn (mut terminal Terminal) run() ! {
 		buf: []u8{cap: 128}
 	}
 	mut buffer := []u8{len: 4096}
-	mut reader := zigimg.ReadStream.init_file_streaming(terminal.pty.pty, mut buffer)
+	mut reader := ReadStream.init_file_streaming(terminal.pty.pty, mut buffer)
 	for !terminal.should_quit {
 		event := parser.parse_reader(mut reader)!
 		terminal.back_mutex.lock()

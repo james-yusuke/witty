@@ -3,7 +3,6 @@ module main
 import os
 import encoding.hex
 import vaxis
-import zigimg
 
 type ParamAlias = u16
 
@@ -27,13 +26,13 @@ fn event_text(event vaxis.TerminalParseEvent) string {
 fn parser_case(parts []string, file_path string) string {
 	data := decode(parts[1])
 	capacity := parts[2].int()
-	mut reader := zigimg.ReadStream.init_memory(data)
+	mut reader := vaxis.ReadStream.init_memory(data)
 	mut file := os.File{}
 	mut storage := []u8{len: if capacity < 0 { 0 } else { capacity }}
 	if capacity >= 0 {
 		os.write_file_array(file_path, data) or { panic(err) }
 		file = os.open(file_path) or { panic(err) }
-		reader = zigimg.ReadStream.init_file_streaming(file, mut storage)
+		reader = vaxis.ReadStream.init_file_streaming(file, mut storage)
 	}
 	defer { if capacity >= 0 { file.close() } }
 	mut parser := vaxis.TerminalParser{buf: []u8{cap: 128}, pending_byte: optional_byte(parts[3])}
@@ -64,7 +63,7 @@ fn iterator_case[T](parts []string) string {
 fn format_case(parts []string) string {
 	seq := vaxis.TerminalCsi{params: decode(parts[1]), private_marker: optional_byte(parts[2]), intermediate: optional_byte(parts[3]), final: u8(parts[4].int())}
 	mut storage := []u8{len: parts[5].int()}
-	mut writer := zigimg.WriteStream.init_memory(mut storage)
+	mut writer := vaxis.WriteStream.init_memory(mut storage)
 	writer.write_all(decode(parts[6])) or { panic(err) }
 	mut error_name := 'ok'
 	seq.format(mut writer) or { error_name = err.msg() }
@@ -78,7 +77,7 @@ fn format_case(parts []string) string {
 }
 fn borrow_case(parts []string) string {
 	mut parser := vaxis.TerminalParser{buf: []u8{cap: 128}}
-	mut reader := zigimg.ReadStream.init_memory(decode(parts[1]))
+	mut reader := vaxis.ReadStream.init_memory(decode(parts[1]))
 	first := parser.parse_reader(mut reader) or { panic(err) }
 	before := event_text(first)
 	second := parser.parse_reader(mut reader) or { panic(err) }

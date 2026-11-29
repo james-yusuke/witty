@@ -98,7 +98,7 @@ def main():
         shutil.copyfile(PROBE/'reference.zig',root/'src/private_probe.zig');graph=prepare_uucode(args.zig.resolve(),root,args.uucode.resolve())
         subprocess.run([str(args.zig.resolve()),'build-exe','-target','aarch64-macos.14.0','-lc','-O',args.zig_mode,*module('root',root/'src/private_probe.zig',['uucode']),*graph,f'-femit-bin={root/"native"}'],check=True)
         snapshot=root/'translated_src';snapshot.mkdir();shutil.copyfile(REPO/'v.mod',snapshot/'v.mod')
-        for name in ('vaxis','zigimg','unicode','buildcfg'):
+        for name in ('vaxis','unicode','buildcfg'):
             location=args.v_root/name if (args.v_root/name).exists() else REPO/name
             shutil.copytree(location,snapshot/name)
         shutil.copytree(REPO/'build_assets/unicode',snapshot/'build_assets/unicode')

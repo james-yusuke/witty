@@ -23,9 +23,9 @@ including in V production builds. Returning paths, domain errors, and an
 unexpected marker are rejected explicitly. The returning output SHA256 is
 `fef07475371a26194ffa5a396745016d36ef5eb33b005ef1a47f115888a96d6a`.
 
-`terminal_key_encode(mut zigimg.WriteStream, Key, bool, KittyFlags)` preserves
-source write ordering and partial output on errors. The writer representation
-uses the repository's translated stream adapter. V's optional `string` retains
+`terminal_key_encode(mut WriteStream, Key, bool, KittyFlags)` preserves
+source write ordering and partial output on errors. The writer is vaxis's own
+`WriteStream` (`vaxis/stream.v`), which keeps the prefix that fits a fixed buffer. V's optional `string` retains
 the source byte-slice content, including NUL and invalid UTF-8. Inputs remain
 within the source `u21` codepoint and packed `u5` flag domains.
 
