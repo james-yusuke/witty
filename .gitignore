@@ -5,3 +5,6 @@ Witty.exe
 .witty-build/
 witty_macos/build/
 witty_macos/WittyKit.xcframework/
+
+# Build output
+/v-out
