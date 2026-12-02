@@ -77,7 +77,13 @@ fn (d Driver) verify_vinix_executable(path string) ! {
 	readelf := os.getenv_opt('READELF') or {
 		os.find_abs_path_of_executable('${d.cfg.target.arch}-linux-musl-readelf') or { 'readelf' }
 	}
-	headers := checked_process(d.cfg.root, [readelf, '-W', '-h', '-l', '-d', path])!
+	// llvm-readelf is often a symlink to llvm-readobj, which selects its
+	// output format from argv[0]. Preserve the invocation name.
+	inspection := os.exec([readelf, '-W', '-h', '-l', '-d', path])
+	if inspection.exit_code != 0 {
+		return error('${readelf} failed to inspect ${path}: ${inspection.output}')
+	}
+	headers := inspection.output
 	machine := if d.cfg.target.arch == 'aarch64' {
 		'AArch64'
 	} else {
