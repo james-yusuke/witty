@@ -5274,6 +5274,24 @@ fn (cfg &DerivedConfig) initial_window_size(size rendererpkg.Size, content_scale
 	}
 }
 
+// initial_window_size supplies the logical size for a UI2 window at creation.
+pub fn (mut app App) initial_window_size(config &configpkg.Config) !apprt.InitialSize {
+	mut derived := DerivedConfig.from_config(config)!
+	defer { derived.deinit() }
+	key, grid := app.font_grid_set.ref(&derived.font, DesiredSize{
+		points: derived.original_font_size
+		xdpi:   u16(default_dpi)
+		ydpi:   u16(default_dpi)
+	})!
+	defer { app.font_grid_set.deref(key) }
+	cell := grid.cell_size()
+	size := rendererpkg.Size{
+		cell:    rendererpkg.CellSize{width: cell.width, height: cell.height}
+		padding: derived.scaled_padding(default_dpi, default_dpi)
+	}
+	return derived.initial_window_size(size, apprt.ContentScale{x: 1, y: 1})
+}
+
 fn (mut self Surface) report_initial_window_size(size apprt.InitialSize) ! {
 	self.rt_app.perform_action(
 		apprt.Target(apprt.SurfaceTarget{ surface: voidptr(&self) }),

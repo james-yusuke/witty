@@ -45,11 +45,11 @@ fn (d Driver) add_package(mut deps NativeDeps, name string, system_name string, 
 // renderer options. Static archive paths are retained for libtool composition.
 pub fn (d Driver) build_native_dependencies(vt_only bool) !NativeDeps {
 	cc := NativeCompileOptions{
-		compiler:  os.getenv_opt('CC') or { 'clang' }
+		compiler:  d.cfg.target_tool('CC', 'clang')
 		arguments: d.cfg.sdk_arguments()!
 	}
 	cxx := NativeCompileOptions{
-		compiler:  os.getenv_opt('CXX') or { 'clang++' }
+		compiler:  d.cfg.target_tool('CXX', 'clang++')
 		arguments: d.cfg.sdk_arguments()!
 	}
 	mut deps := NativeDeps{}
@@ -153,25 +153,27 @@ pub fn (d Driver) build_native_dependencies(vt_only bool) !NativeDeps {
 	d.add_package(mut deps, 'zlib', 'zlib', z)!
 	onig := if d.cfg.system_libraries['oniguruma'] { '' } else { d.build_oniguruma(cc)! }
 	d.add_package(mut deps, 'oniguruma', 'oniguruma', onig)!
-	deps.archives << native_shaders.build(d.cfg.root, native_shaders.Options{
-		compiler:      cxx.compiler
-		compiler_args: cxx.arguments
-		os_tag:        d.cfg.target.os
-		musl:          d.cfg.target.abi == 'musl'
-		glslang:       !d.cfg.system_libraries['glslang']
-		spirv_cross:   !d.cfg.system_libraries['spirv-cross']
-		native_dir:    d.native_dir()
-	})!
-	for name, packages in {
-		'glslang':     ['glslang', 'glslang-default-resource-limits']
-		'spirv-cross': ['spirv-cross-c-shared']
-	} {
-		if !d.cfg.system_libraries[name] { continue
-		 }
-		deps.defines << 'system_' + name.replace('-', '_')
-		for package in packages {
-			deps.link_flags << checked_process(d.cfg.root, ['pkg-config', '--libs', package])!.trim_space().split(' ').filter(it.len > 0)
-			deps.compiler_flags << checked_process(d.cfg.root, ['pkg-config', '--cflags', package])!.trim_space().split(' ').filter(it.len > 0)
+	if d.cfg.renderer != 'software' {
+		deps.archives << native_shaders.build(d.cfg.root, native_shaders.Options{
+			compiler:      cxx.compiler
+			compiler_args: cxx.arguments
+			os_tag:        d.cfg.target.os
+			musl:          d.cfg.target.abi == 'musl'
+			glslang:       !d.cfg.system_libraries['glslang']
+			spirv_cross:   !d.cfg.system_libraries['spirv-cross']
+			native_dir:    d.native_dir()
+		})!
+		for name, packages in {
+			'glslang':     ['glslang', 'glslang-default-resource-limits']
+			'spirv-cross': ['spirv-cross-c-shared']
+		} {
+			if !d.cfg.system_libraries[name] { continue
+			 }
+			deps.defines << 'system_' + name.replace('-', '_')
+			for package in packages {
+				deps.link_flags << checked_process(d.cfg.root, ['pkg-config', '--libs', package])!.trim_space().split(' ').filter(it.len > 0)
+				deps.compiler_flags << checked_process(d.cfg.root, ['pkg-config', '--cflags', package])!.trim_space().split(' ').filter(it.len > 0)
+			}
 		}
 	}
 	if d.cfg.target.darwin() && d.cfg.i18n {

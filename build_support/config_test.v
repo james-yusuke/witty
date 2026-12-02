@@ -20,6 +20,14 @@ fn test_config_source_defaults_and_cross_target_decisions() ! {
 	windows := init_config(root, ['-Dtarget=x86_64-windows-gnu', '-Dversion-string=1.3.0'])!
 	assert windows.app_runtime == 'ui2' && windows.renderer == 'opengl' && windows.emit_exe
 	assert !windows.emit_macos_app && !windows.emit_xcframework
+	vinix := init_config(root, ['-Dtarget=aarch64-vinix', '-Dversion-string=1.3.0'])!
+	assert vinix.target.abi == 'musl'
+	assert vinix.app_runtime == 'ui2' && vinix.renderer == 'software' && vinix.emit_exe
+	assert vinix.mode == .release_small
+	assert 'aarch64-unknown-linux-musl' in vinix.native_arguments()
+	embedded := init_config(root, ['-Dtarget=aarch64-macos', '-Dapp-runtime=none',
+		'-Dversion-string=1.3.0'])!
+	assert !embedded.emit_macos_app
 	wasm := init_config(root, ['-Dtarget=wasm32-freestanding', '-Dversion-string=1.3.0'])!
 	assert !wasm.simd && !wasm.i18n && !wasm.sentry
 	assert wasm.renderer == 'webgl' && wasm.font_backend == 'web_canvas'
@@ -50,7 +58,11 @@ fn test_config_rejects_invalid_build_options() {
 	for args in [['-Dversion-string=broken'], ['-Dunknown=true'], ['-Dsimd=maybe'],
 		['-Dfont-backend=missing'], ['-Dxcframework-target=missing'],
 		['-Dtarget=x86_64-windows-gnu', '-Drenderer=metal'],
-		['-Dtarget=aarch64-macos', '-Drenderer=opengl']] {
+		['-Dtarget=aarch64-macos', '-Drenderer=opengl'],
+		['-Dtarget=aarch64-macos', '-Dapp-runtime=none', '-Demit-macos-app'],
+		['-Dtarget=aarch64-vinix', '-Drenderer=opengl'],
+		['-Dtarget=aarch64-vinix', '-Dflatpak'],
+		['-Dtarget=x86_64-vinix-gnu']] {
 		if _ := init_config(os.dir(@FILE), args) { assert false } else { assert err.msg().len > 0 }
 	}
 }

@@ -80,7 +80,7 @@ pub fn (d Driver) compile_native(name string, root string, sources []string, opt
 	// ar rcs replaces named members but retains removed members. Retargeted
 	// builds must begin with a fresh archive, as std.Build's library step does.
 	if os.exists(archive) { os.rm(archive)! }
-	mut args := ['ar', 'rcs', archive]
+	mut args := [d.cfg.target_tool('AR', 'ar'), 'rcs', archive]
 	args << objects
 	checked_process(d.cfg.root, args)!
 	return archive
@@ -132,7 +132,7 @@ pub fn (d Driver) build_freetype(options NativeCompileOptions) !string {
 	root := d.native_package('freetype')!
 	mut sources := native_sources('freetype')!
 	sources << match d.cfg.target.os {
-		'linux' { 'builds/unix/ftsystem.c' }
+		'linux', 'vinix' { 'builds/unix/ftsystem.c' }
 		'windows' { 'builds/windows/ftsystem.c' }
 		else { 'src/base/ftsystem.c' }
 	}
@@ -294,7 +294,7 @@ pub fn (d Driver) build_fontconfig(options NativeCompileOptions) !string {
 			flags << ['-DFC_TEMPLATEDIR="/usr/share/fontconfig/conf.avail"',
 				'-DFONTCONFIG_PATH="/etc/fonts"', '-DCONFIGDIR="/usr/local/fontconfig/conf.d"']
 		}
-		if d.cfg.target.os == 'linux' { flags << ['-DHAVE_SYS_STATFS_H', '-DHAVE_SYS_VFS_H'] }
+		if d.cfg.target.os in ['linux', 'vinix'] { flags << ['-DHAVE_SYS_STATFS_H', '-DHAVE_SYS_VFS_H'] }
 	}
 	if d.cfg.system_libraries['freetype'] {
 		flags << checked_process(d.cfg.root, ['pkg-config', '--cflags-only-I', 'freetype2'])!.trim_space().split(' ').filter(it.len > 0)

@@ -9,8 +9,6 @@ import input
 import internal_os
 import log
 import os
-import renderer
-import sokol.sapp
 import ui2
 
 struct App {
@@ -62,29 +60,7 @@ pub fn run(mut terminal core.App, path string, delay f64) ! {
 	defer {
 		g_app = unsafe { nil }
 	}
-	ui2.on_window_ready(window_ready)
-	ui2.on_window_cleanup(window_cleanup)
-	ui2.set_window_event_filter(window_event)
-	ui2.set_gl_surface_renderer(render_pane)
-	$if macos {
-		ui2.set_window_surface_renderer(render_window_pane)
-	}
-	ui2.run_window_with_options(ui2.WindowOptions{
-		title:        'Witty'
-		width:        800
-		height:       600
-		sample_count: 1
-		background:   true
-		gl:           $if macos { sapp.GlDesc{} } $else { sapp.GlDesc{
-			major_version: renderer.opengl_min_version_major
-			minor_version: renderer.opengl_min_version_minor
-		} }
-		fullscreen:           path == '' && config.fullscreen
-		borderless:           path != '' || config.window_decoration == .none_
-		macos_hidden_window:  $if macos { path != '' } $else { false }
-		defer_font_init:      $if macos { true } $else { false }
-		render_root_surfaces: $if macos { true } $else { false }
-	}, build_screen, handle_control)
+	run_window(mut app)
 	if err := app.failure { return err }
 	if !app.started { return error('UI2 could not open a terminal window') }
 	if path != '' && !app.capture_complete {
@@ -104,8 +80,7 @@ fn window_ready(_ voidptr) {
 		configure_window_colorspace()
 		configure_window_background(&app.runtime.config)
 		configure_window_render_targets()
-		if app.screenshot == '' { renderer.configure_ui2_window_compute(sapp.macos_get_window()) }
-		renderer.start_ui2_metal_frame_tracking()
+		start_window_presentation(app.screenshot == '')
 	}
 	app.ready = true
 	app.started = true
@@ -139,7 +114,7 @@ fn window_cleanup() {
 	mut app := g_app
 	app.ready = false
 	$if macos {
-		renderer.stop_ui2_metal_frame_tracking()
+		stop_window_presentation()
 	}
 	for mut tab in app.tabs {
 		mut iterator := tab.tree.iterator()
@@ -188,6 +163,9 @@ fn (mut app App) confirm_close() {
 }
 
 fn (mut app App) new_window(parent ?&Pane) ! {
+	$if vinix ? {
+		return error('Open another Witty window from the Vinix launcher')
+	}
 	mut args := []string{}
 	if pane := parent {
 		if app.runtime.config.window_inherit_working_directory {

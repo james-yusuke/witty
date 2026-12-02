@@ -38,7 +38,7 @@ typedef struct {
     float minimum_contrast;
     uint16_t cursor_col, cursor_row;
     uint8_t background[4], cursor[4];
-    bool display_p3, cursor_wide;
+    bool display_p3, cursor_wide, srgb_output;
 } witty_raster_frame;
 
 _Static_assert(sizeof(witty_raster_glyph) == 32, "terminal glyph record size");
@@ -53,14 +53,14 @@ static inline float witty_raster_gamma(float value) {
 }
 
 // Match the color conversion and premultiplied blending in shaders.metal.
-static inline witty_raster_color witty_raster_load(const uint8_t rgba[4], bool display_p3, bool linear) {
+static inline witty_raster_color witty_raster_load(const uint8_t rgba[4], bool display_p3, bool linear, bool srgb_output) {
     const float unit = 1.0f / 255.0f;
     float r = rgba[0] * unit, g = rgba[1] * unit, b = rgba[2] * unit, a = rgba[3] * unit;
-    if (linear || !display_p3) {
+    if (linear || (!display_p3 && !srgb_output)) {
         r = witty_raster_linear(r);
         g = witty_raster_linear(g);
         b = witty_raster_linear(b);
-        if (!display_p3) {
+        if (!display_p3 && !srgb_output) {
             // D50-adapted sRGB to XYZ followed by XYZ to Display P3.
             const float x = 0.4360747f*r + 0.3850649f*g + 0.1430804f*b;
             const float y = 0.2225045f*r + 0.7168786f*g + 0.0606169f*b;
@@ -109,7 +109,8 @@ static inline void witty_raster_fill(const witty_raster_frame *frame, uint32_t p
 }
 
 static inline void witty_window_raster_background(const witty_raster_frame *frame) {
-    const uint32_t bg = witty_raster_bgra(witty_raster_load(frame->background, frame->display_p3, false));
+    const uint32_t bg = witty_raster_bgra(witty_raster_load(frame->background, frame->display_p3, false, frame->srgb_output));
+#ifdef __APPLE__
     if ((size_t)frame->width == frame->stride) {
         memset_pattern4(frame->pixels, &bg, frame->stride * frame->height * sizeof(bg));
     } else {
@@ -117,6 +118,9 @@ static inline void witty_window_raster_background(const witty_raster_frame *fram
             memset_pattern4(frame->pixels + (size_t)y * frame->stride, &bg, (size_t)frame->width * sizeof(bg));
         }
     }
+#else
+    witty_raster_fill(frame, bg, 0, 0, frame->width, frame->height);
+#endif
     if ((size_t)frame->columns * frame->rows != frame->bg_count) return;
     for (int y = 0; y < frame->rows; ++y) {
         const int cell_top = frame->background_y + y * frame->cell_height;
@@ -126,7 +130,7 @@ static inline void witty_window_raster_background(const witty_raster_frame *fram
         for (int x = 0; x < frame->columns; ++x) {
             const uint8_t *rgba = frame->bg_cells[(size_t)y * frame->columns + x];
             if (rgba[3] == 0) continue;
-            const uint32_t color = witty_raster_blend(bg, witty_raster_load(rgba, frame->display_p3, false));
+            const uint32_t color = witty_raster_blend(bg, witty_raster_load(rgba, frame->display_p3, false, frame->srgb_output));
             if (color == bg) continue;
             const int cell_left = frame->background_x + x * frame->cell_width;
             const int left = x == 0 && (frame->padding_extend & 1) ? 0 : cell_left;
@@ -145,14 +149,14 @@ static inline witty_raster_color witty_raster_glyph_color(const witty_raster_fra
     const witty_raster_glyph *glyph) {
     const bool at_cursor = glyph->cell[1] == frame->cursor_row &&
         (glyph->cell[0] == frame->cursor_col || (frame->cursor_wide && glyph->cell[0] == frame->cursor_col + 1));
-    if (at_cursor && !(glyph->flags & 2)) return witty_raster_load(frame->cursor, frame->display_p3, false);
+    if (at_cursor && !(glyph->flags & 2)) return witty_raster_load(frame->cursor, frame->display_p3, false, frame->srgb_output);
 
     if (frame->minimum_contrast > 1.0f && !(glyph->flags & 1)) {
-        const witty_raster_color fg = witty_raster_load(glyph->rgba, frame->display_p3, true);
-        witty_raster_color bg = witty_raster_load(frame->background, frame->display_p3, true);
+        const witty_raster_color fg = witty_raster_load(glyph->rgba, frame->display_p3, true, frame->srgb_output);
+        witty_raster_color bg = witty_raster_load(frame->background, frame->display_p3, true, frame->srgb_output);
         const size_t index = (size_t)glyph->cell[1] * frame->columns + glyph->cell[0];
         if (index < frame->bg_count) {
-            const witty_raster_color cell = witty_raster_load(frame->bg_cells[index], frame->display_p3, true);
+            const witty_raster_color cell = witty_raster_load(frame->bg_cells[index], frame->display_p3, true, frame->srgb_output);
             bg = cell + bg * (1.0f - cell[3]);
         }
         const float light_fg = witty_raster_luminance(fg) + 0.05f;
@@ -163,7 +167,7 @@ static inline witty_raster_color witty_raster_glyph_color(const witty_raster_fra
             return (witty_raster_color){contrast, contrast, contrast, 1.0f};
         }
     }
-    return witty_raster_load(glyph->rgba, frame->display_p3, false);
+    return witty_raster_load(glyph->rgba, frame->display_p3, false, frame->srgb_output);
 }
 
 // Apple GPU sRGB texture samples use a 12-bit linear value.

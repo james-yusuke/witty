@@ -31,7 +31,7 @@ pub fn pipe() ![2]int {
 }
 
 // set_cloexec sets the FD_CLOEXEC flag on the given file descriptor.
-fn set_cloexec(fd int) ! {
+pub fn set_cloexec(fd int) ! {
 	flags := C.fcntl(fd, C.F_GETFD, 0)
 	if flags < 0 {
 		return os.error_posix()

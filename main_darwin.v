@@ -7,11 +7,9 @@ import configpkg
 import global_state
 import input
 import witty_macos as macos
-import source_startup
 
-// The macOS executable is a native host for Ghostty's translated embedded
-// runtime. The host owns AppKit windows; terminal, renderer, input, selection,
-// configuration, and subprocess behavior stay behind the embedded API.
+// The translated AppKit host helpers are exercised by the macOS embedding
+// tests. The standalone executable starts in main_desktop.v.
 
 @[heap]
 struct TermState {
@@ -614,101 +612,6 @@ fn runtime_action(app &apprt.App, target apprt.Target, action apprt.RuntimeActio
 	return runtime_native_action(app, target, state, action)
 }
 
-fn run_native_app() {
-	source_startup.prepare_app()
-	args := if os.args.len > 1 { os.args[1..] } else { []string{} }
-	screenshot, config_args := parse_screenshot_launch(args) or {
-		eprintln('Witty: ${err.msg()}')
-		exit(1)
-	}
-	mut global := global_state.get_state_mut()
-	global.init_args(config_args) or {
-		eprintln(startup_error_message(err))
-		exit(1)
-	}
-	defer {
-		global.deinit()
-	}
-	ghostty_cli_try_action()
-
-	mut config := configpkg.Config.load_args(global.cli_args) or {
-		eprintln('error loading config: ${err}')
-		exit(1)
-	}
-	defer {
-		config.deinit()
-	}
-
-	if screenshot.path != '' {
-		macos.app_init_for_capture()
-	} else {
-		macos.app_init()
-	}
-    macos.set_native_application_action(native_menu_application_action)
-	if screenshot.path == '' {
-		macos.start_native_updater(native_update_config(&config)) or { eprintln('error starting updater: ${err}') }
-	}
-	defer { macos.stop_native_updater() }
-	macos.set_draw_callback(on_draw)
-	macos.set_resize_callback(on_resize)
-	macos.set_display_callback(on_display)
-	macos.set_paste_callback(on_paste)
-	macos.set_action_callback(on_action)
-	macos.set_mouse_callback(on_mouse)
-	macos.set_scroll_callback(on_scroll)
-	macos.set_pressure_callback(on_pressure)
-	macos.set_focus_callback(on_focus)
-	macos.set_app_focus_callback(on_app_focus)
-	macos.set_keyboard_changed_callback(on_keyboard_changed)
-	install_native_input_callbacks()
-	macos.set_should_quit_after_last_window_callback(on_should_quit_after_last_window)
-	macos.set_should_terminate_callback(on_should_terminate)
-	macos.set_reopen_callback(on_reopen)
-	macos.set_first_active_callback(on_first_active)
-
-	mut runtime := standalone_runtime()
-	runtime.screenshot = screenshot
-	runtime.app = apprt.ghostty_app_new(&apprt.AppOptions{
-		userdata:                     voidptr(runtime)
-		supports_selection_clipboard: true
-		wakeup_cb:                    runtime_wakeup
-		action_cb:                    runtime_action
-		read_clipboard_cb:            runtime_read_clipboard
-		confirm_read_clipboard_cb:    runtime_confirm_read_clipboard
-		write_clipboard_cb:           runtime_write_clipboard
-		close_surface_cb:             runtime_close_surface
-	}, &config) or {
-		eprintln('application initialization failed')
-		exit(1)
-	}
-	apprt.ghostty_app_set_focus(mut runtime.app, macos.app_is_active())
-	macos.sync_native_application_appearance(native_window_config(&config))
-	macos.set_application_appearance_callback(native_application_appearance_changed)
-	defer { macos.stop_application_appearance_callback() }
-	sync_config_menu(&config)
-	macos.set_native_restoration_callbacks(encode_native_controller, decode_native_controller, native_restoration_allowed)
-	if screenshot.path != '' {
-		macos.dispatch_main(begin_screenshot, unsafe { nil })
-	} else {
-		macos.apply_native_save_state(int(config.window_save_state))
-	}
-
-	macos.app_run()
-	macos.clear_native_undo()
-
-	for mut state in runtime.states {
-		if state.closed { continue }
-		state.closed = true
-		if state.actions != unsafe { nil } { state.actions.deinit() }
-		macos.view_set_userdata(state.view, unsafe { nil })
-		state.surface = unsafe { nil }
-		state.closed = true
-	}
-	apprt.ghostty_app_free(mut runtime.app)
-	runtime.app = unsafe { nil }
-	runtime.states.clear()
-}
-
 fn on_draw(userdata voidptr, _ctx voidptr, _width f64, _height f64) {
 	mut state := state_from_userdata(userdata) or { return }
 	if !state.closed && state.surface != unsafe { nil } {
@@ -868,11 +771,5 @@ fn on_pressure(userdata voidptr, stage u32, pressure f64) {
 	mut state := state_from_userdata(userdata) or { return }
 	if !state.closed && state.surface != unsafe { nil } {
 		apprt.ghostty_surface_mouse_pressure(mut state.surface, stage, pressure)
-	}
-}
-
-$if app_runtime_none ? {
-	fn main() {
-		run_native_app()
 	}
 }

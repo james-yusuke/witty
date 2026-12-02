@@ -942,7 +942,9 @@ pub mut:
 
 // Initialize the renderer.
 pub fn Renderer.init(opts RendererOpts) !Renderer {
-	$if renderer_metal ?|| ( ( macos || ios ) && !renderer_opengl ?) {
+	$if vinix ? {
+		return Renderer.init_software(opts)
+	} $else $if renderer_metal ?|| ( ( macos || ios ) && !renderer_opengl ?) {
 		return Renderer.init_metal(opts)
 	} $else {
 		return Renderer.init_opengl(opts)
@@ -992,7 +994,7 @@ pub fn (mut self Renderer) deinit() {
 	$if renderer_metal ?|| ( ( macos || ios ) && !renderer_opengl ?) {
 		self.deinit_metal_swap_chain()
 	} $else {
-		self.deinit_opengl_swap_chain()
+		$if !vinix ? { self.deinit_opengl_swap_chain() }
 	}
 	self.shaders.deinit()
 
@@ -1527,7 +1529,7 @@ fn (mut self Renderer) draw_frame_to_target(sync_ bool, window ?WindowRenderTarg
 		}
 		self.draw_frame_metal(sync_, window)!
 	} $else {
-		self.draw_frame_opengl(sync_)!
+		$if !vinix ? { self.draw_frame_opengl(sync_)! }
 	}
 	return true
 }
@@ -1908,7 +1910,7 @@ fn (mut self Renderer) update_custom_shader_uniforms_for_frame() ! {
 		mut pixel_x := f32(u32(cursor.grid_pos[0]) * cell.width + padding.left)
 		// Top edge of the cell the cursor is in
 		mut pixel_y := f32(u32(cursor.grid_pos[1]) * cell.height + padding.top)
-		$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+		$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 			pixel_y = f32(screen.height) - pixel_y
 		}
 
@@ -2851,7 +2853,7 @@ pub enum Health as int {
 
 // This is called early right after surface creation.
 pub fn surface_init() ! {
-	$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+	$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 		OpenGLAPI.surface_init()!
 	}
 }
@@ -2859,21 +2861,21 @@ pub fn surface_init() ! {
 // This is called just prior to spinning up the renderer thread for
 // final main thread setup requirements.
 pub fn (r &Renderer) finalize_surface_init() ! {
-	$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+	$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 		r.api.finalize_surface_init()!
 	}
 }
 
 // Callback called by renderer.Thread when it begins.
 pub fn (r &Renderer) thread_enter() ! {
-	$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+	$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 		r.api.thread_enter()!
 	}
 }
 
 // Callback called by renderer.Thread when it exits.
 pub fn (r &Renderer) thread_exit() {
-	$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+	$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 		r.api.thread_exit()
 	}
 }
@@ -2908,7 +2910,9 @@ pub fn (mut r Renderer) loop_exit() {
 // reinitialized due to any of the events mentioned in
 // the doc comment for display_unrealized.
 pub fn (mut r Renderer) display_realized() ! {
-	$if renderer_metal ?|| ( ( macos || ios ) && !renderer_opengl ?) {
+	$if vinix ? {
+		r.mark_dirty()
+	} $else $if renderer_metal ?|| ( ( macos || ios ) && !renderer_opengl ?) {
 		r.mark_dirty()
 		return
 	} $else {
@@ -2949,7 +2953,7 @@ pub fn (mut r Renderer) display_realized() ! {
 // This can happen because the surface is being closed but also when
 // moving the window between displays or splitting.
 pub fn (mut r Renderer) display_unrealized() {
-	$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+	$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 		if r.draw_mutex != unsafe { nil } {
 			r.draw_mutex.lock()
 		}

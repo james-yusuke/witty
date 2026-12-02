@@ -4,7 +4,6 @@ import apprt
 import core
 import datastruct
 import math
-import sokol.sapp
 import terminal
 import ui2
 
@@ -24,7 +23,7 @@ mut:
 	readonly     bool
 	progress     ?u8
 	scrollbar    terminal.Scrollbar
-	mouse_cursor sapp.MouseCursor = .ibeam
+	cursor PaneCursor
 	presentation PanePresentation
 }
 
@@ -122,38 +121,6 @@ fn size_in_pixels(frame ui2.Rect, scale f64) apprt.SurfaceSize {
 	return apprt.SurfaceSize{
 		width:  u32(math.max(1, math.round(frame.width * scale)))
 		height: u32(math.max(1, math.round(frame.height * scale)))
-	}
-}
-
-fn render_pane(id string, _ ui2.Rect, scale f64, _ f64) {
-	mut app := g_app
-	if app.tabs.len == 0 { return }
-	// Backends using the previous layout may still report the old tab's panes.
-	mut pane := app.tabs[app.active_tab].pane_by_id(id.all_after('terminal-').int()) or { return }
-	app.draw(mut pane, scale) or {
-		app.failure = err
-		quit_window()
-	}
-}
-
-fn (mut app App) draw(mut pane Pane, scale f64) ! {
-	defer { restore_ui_state() }
-	// Use the pane layout's current dimensions even if the callback reports
-	// last frame's rectangle.
-	size := if app.capture_size.width > 0 { app.capture_size } else { size_in_pixels(pane.frame, scale) }
-	prepare_pane_size(mut pane, size, scale)!
-	prepare_draw(size)!
-	pane.surface.draw()!
-	if pane.present()! {
-		if app.screenshot != '' && !app.capture_started {
-			app.capture_started = true
-			ui2.after(app.screenshot_delay, mark_capture_due)
-		}
-		if app.capture_due {
-			pane.capture(app.screenshot)!
-			app.capture_complete = true
-			quit_window()
-		}
 	}
 }
 

@@ -1,10 +1,9 @@
 module renderer
 
-import cimgui
-import sokol.gfx
-import sokol.memory
-
-$if !renderer_metal ? {
+$if !renderer_metal ? && !vinix ? {
+	import cimgui
+	import sokol.gfx
+	import sokol.memory
 	#include "@VMODROOT/renderer/gg_inspector_gl.h"
 
 	@[typedef]

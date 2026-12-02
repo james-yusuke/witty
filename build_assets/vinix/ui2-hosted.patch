@@ -1,0 +1,137 @@
+--- a/ui/vinix_headless_backend.v
++++ b/ui/vinix_headless_backend.v
+@@ -10,2 +10,3 @@
+ import time
++import sync.stdatomic
+
+@@ -103,3 +104,3 @@
+ __global vinix_key_consumed = false
+-__global vinix_refresh_requested = true
++__global vinix_refresh_requested = stdatomic.new_atomic(true)
+ pub type VinixPollFn = fn () bool
+@@ -549,3 +550,3 @@
+ 		vinix_event_handler(action)
+-		vinix_refresh_requested = true
++		vinix_refresh_requested.store(true)
+ 	}
+@@ -643,3 +644,3 @@
+ 				vinix_scroll_values[target.id] = next
+-				vinix_refresh_requested = true
++				vinix_refresh_requested.store(true)
+ 				if voidptr(vinix_scroll_handler) != unsafe { nil } {
+@@ -715,3 +716,3 @@
+ 	}
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -799,3 +800,3 @@
+ 	vinix_text_values[target.id] = editor.text.clone()
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ 	if target.emit_change {
+@@ -808,2 +809,3 @@
+ 	key := vinix_normalized_key(input)
++	if witty_vinix_key(input, key) { return }
+ 	consumed := vinix_fire_key(key, target)
+@@ -826,3 +828,3 @@
+ 				vinix_text_editors[target.id] = editor
+-				vinix_refresh_requested = true
++				vinix_refresh_requested.store(true)
+ 			}
+@@ -867,2 +869,3 @@
+ 	vinix_running = true
++	witty_vinix_ready(request_fd, response_fd)
+ 	for vinix_running {
+@@ -892,3 +895,4 @@
+ 				vinix_scroll_targets = []VinixScrollTarget{}
+-				vinix_refresh_requested = false
++				vinix_refresh_requested.store(false)
++				run_due_timers(time.ticks())
+ 				root := if voidptr(vinix_build_handler) == unsafe { nil } {
+@@ -917,3 +920,3 @@
+ 				}
+-				flag := u8(changed || vinix_refresh_requested)
++				flag := u8(changed || run_due_timers(time.ticks()) || vinix_refresh_requested.load())
+ 				vinix_send_response(response_fd, true, state, unsafe { (&flag).vbytes(1) })
+@@ -924,4 +927,7 @@
+ 					vinix_pointer_y = f64(vinix_take_i32(payload, 16))
+-					vinix_handle_pointer(vinix_take_i32(payload, 0), vinix_take_i32(payload,
+-						8))
++					phase := vinix_take_i32(payload, 0)
++					wheel := vinix_take_i32(payload, 8)
++					if !witty_vinix_pointer(phase, vinix_take_i32(payload, 4), wheel, vinix_pointer_x, vinix_pointer_y) {
++						vinix_handle_pointer(phase, wheel)
++					}
+ 				}
+@@ -980,3 +987,4 @@
+ 	}
+ 	vinix_serve(request_fd, response_fd)
++	witty_vinix_cleanup()
+ }
+@@ -984,3 +992,3 @@
+ pub fn refresh() {
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -988,3 +996,3 @@
+ pub fn request_refresh() {
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -996,3 +1004,3 @@
+ pub fn refresh_element(_id string, _element Element) {
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1024,3 +1032,3 @@
+ 	vinix_text_editors[id] = editor
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1033,3 +1041,3 @@
+ 	vinix_slider_values[id] = value
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1042,3 +1050,3 @@
+ 	vinix_switch_values[id] = active
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1051,3 +1059,3 @@
+ 	vinix_toggle_values[id] = pressed
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1070,3 +1078,3 @@
+ 	vinix_text_editors[id] = editor
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1084,3 +1092,3 @@
+ 	vinix_focused = ''
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1097,6 +1105,2 @@
+ 	consume_key()
+-}
+-
+-pub fn safe_area_top() f64 {
+-	return 0
+ }
+@@ -1114,3 +1118,3 @@
+ 	vinix_text_values[id] = editor.text.clone()
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ 	target := vinix_targets[id] or { return }
+@@ -1127,3 +1131,3 @@
+ 	vinix_scroll_values[id] = if offset > 0 { offset } else { 0 }
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+@@ -1198,3 +1202,3 @@
+ 	vinix_text_editors[id] = editor
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }

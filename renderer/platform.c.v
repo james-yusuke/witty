@@ -14,7 +14,12 @@ $if renderer_webgl ?|| ( wasm32 && !renderer_opengl ?&& !renderer_metal ?) {
 	$compile_error('pinned Ghostty WebGL has no renderer implementation; use VT/font-only wasm exports')
 }
 
-$if renderer_opengl ? {
+$if vinix ? {
+	pub type GraphicsAPI = SoftwareAPI
+	pub type GraphicsShaders = SoftwareResources
+	pub type GraphicsFrameState = SoftwareResources
+	pub type GraphicsTexture = SoftwareResources
+} $else $if renderer_opengl ? {
 	pub type GraphicsAPI = OpenGLAPI
 	pub type GraphicsShaders = GLShaders
 	pub type GraphicsFrameState = GLFrameState

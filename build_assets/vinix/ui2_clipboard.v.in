@@ -1,0 +1,25 @@
+@[has_globals]
+module ui2
+
+import os
+
+__global witty_clipboard = ''
+__global witty_primary = ''
+
+fn linux_has_executable(name string) bool {
+	return (os.find_abs_path_of_executable(name) or { '' }).len > 0
+}
+
+fn native_clipboard_supported() bool { return true }
+fn native_clipboard_text() ?string { return witty_clipboard.clone() }
+fn native_primary_text() ?string { return witty_primary.clone() }
+
+fn native_set_clipboard_text(text string) bool {
+	witty_clipboard = text.clone()
+	return true
+}
+
+fn native_set_primary_text(text string) bool {
+	witty_primary = text.clone()
+	return true
+}

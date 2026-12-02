@@ -37,7 +37,7 @@ $if !renderer_opengl ? {
 			},
 		]
 		C.witty_window_raster_background(&frame)
-		C.witty_window_raster_glyphs(&frame, glyphs.data, usize(glyphs.len))
+		C.witty_window_raster_glyphs(&frame, glyphs.data, uint(glyphs.len))
 		assert pixels == [u32(0xffabcdef), 0xff182838, 0xff182838, 0xfeedface,
 			0xff182838, 0xff182838, 0xff182838, 0xfeedface]
 	}

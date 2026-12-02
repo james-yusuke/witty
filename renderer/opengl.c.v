@@ -3,9 +3,9 @@ module renderer
 import configpkg
 import font
 import log
-import opengl
 
-$if renderer_opengl ?|| (!renderer_metal ?&& !macos && !ios) {
+$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
+	import opengl
 
 	// Graphics API wrapper for OpenGL.
 	//
@@ -113,7 +113,7 @@ $if renderer_opengl ?|| (!renderer_metal ?&& !macos && !ios) {
 	}
 
 	fn (mut self OpenGLAPI) release_gg() {
-		$if linux && !renderer_metal ? {
+		$if linux && !renderer_metal ? && !vinix ? {
 			if self.gg.handle != unsafe { nil } {
 				current := self.gg.native == C.witty_gg_gl_current_context()
 				if current {

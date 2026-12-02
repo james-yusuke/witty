@@ -1,0 +1,11 @@
+module canvas
+
+const linux_gpu_requirements = 'Vinix uses the gg.canvas software renderer'
+
+fn linux_gpu_has_storage_buffers() bool { return false }
+
+fn new_egl_gpu_context() !voidptr {
+	return error(linux_gpu_requirements)
+}
+
+fn free_egl_gpu_context(_ voidptr) {}

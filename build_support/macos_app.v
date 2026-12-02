@@ -43,14 +43,8 @@ pub fn (d Driver) write_macos_plist(output string) ! {
 // then perform the source project's asset compilation, bundle copy and signing
 // operations. No Swift implementation is linked into the translated host.
 pub fn (d Driver) build_macos_app(native_only bool) !string {
-	return d.build_macos_app_with_framework(native_only, false)
-}
-
-fn (d Driver) build_macos_app_with_framework(native_only bool, framework_ready bool) !string {
 	if d.cfg.target.os != 'macos' { return error('macOS app requires a macOS target') }
-	if d.cfg.app_runtime == 'none' && !framework_ready {
-		d.build_xcframework_slices(native_only, false)!
-	}
+	if d.cfg.app_runtime != 'ui2' { return error('the macOS app requires the UI2 runtime') }
 	d.install_resources()!
 	d.install_locales()!
 	// Xcodebuild always depends on the source placeholder, even when docs

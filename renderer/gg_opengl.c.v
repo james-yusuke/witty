@@ -1,10 +1,9 @@
 module renderer
 
-import opengl
-import sokol.gfx
-import sokol.memory
-
-$if renderer_opengl ?|| (!renderer_metal ?&& !macos && !ios) {
+$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
+	import opengl
+	import sokol.gfx
+	import sokol.memory
 	struct GGOpenGLPipeline {
 		program   u32
 		primitive opengl.Primitive
@@ -21,7 +20,7 @@ $if renderer_opengl ?|| (!renderer_metal ?&& !macos && !ios) {
 	}
 }
 
-$if linux && !renderer_metal ? {
+$if linux && !renderer_metal ? && !vinix ? {
 	#include "@VMODROOT/renderer/gg_opengl.h"
 
 	fn C.witty_gg_gl_current_context() voidptr

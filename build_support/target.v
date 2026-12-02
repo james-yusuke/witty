@@ -2,6 +2,13 @@ module build_support
 
 import os
 
+fn (cfg Config) target_tool(name string, fallback string) string {
+	if cfg.target.os == 'vinix' {
+		if tool := os.getenv_opt('WITTY_VINIX_' + name) { return tool }
+	}
+	return os.getenv_opt(name) or { fallback }
+}
+
 // These target and optimization arguments configure the native compiler for
 // the artifact, rather than accidentally compiling dependencies for the host.
 pub fn (cfg Config) native_arguments() []string {
@@ -14,7 +21,7 @@ pub fn (cfg Config) native_arguments() []string {
 		} else {
 			''
 		}}']
-	} else if cfg.target.os == 'linux' {
+	} else if cfg.target.os in ['linux', 'vinix'] {
 		args << ['-target', '${cfg.target.arch}-unknown-linux-${if cfg.target.abi == '' {
 			'gnu'
 		} else {

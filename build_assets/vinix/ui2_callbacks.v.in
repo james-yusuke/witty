@@ -1,0 +1,19 @@
+@[has_globals]
+module ui2
+
+type WittyVinixReady = fn (int, int)
+type WittyVinixLifecycle = fn ()
+type WittyVinixKey = fn (string, string) bool
+type WittyVinixPointer = fn (int, int, int, f64, f64) bool
+
+__global witty_vinix_ready = WittyVinixReady(unsafe { nil })
+__global witty_vinix_cleanup = WittyVinixLifecycle(unsafe { nil })
+__global witty_vinix_key = WittyVinixKey(unsafe { nil })
+__global witty_vinix_pointer = WittyVinixPointer(unsafe { nil })
+
+pub fn witty_vinix_callbacks(ready WittyVinixReady, cleanup WittyVinixLifecycle, key WittyVinixKey, pointer WittyVinixPointer) {
+	witty_vinix_ready = ready
+	witty_vinix_cleanup = cleanup
+	witty_vinix_key = key
+	witty_vinix_pointer = pointer
+}

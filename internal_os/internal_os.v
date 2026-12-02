@@ -522,6 +522,7 @@ pub fn unsetenv(key string) int {
 
 // is_flatpak returns true if running inside a Flatpak sandbox.
 pub fn is_flatpak() bool {
+	$if vinix ? { return false }
 	return os.exists('/.flatpak-info')
 }
 
@@ -723,7 +724,7 @@ pub fn get() !Entry {
 
 		// A Flatpak passwd entry only has a reliable username. Query the host for
 		// the shell and home directory, matching Ghostty's host-command path.
-		$if linux {
+		$if linux && !vinix ? {
 			if is_flatpak() {
 				if !buildcfg.flatpak {
 					log.warn("flatpak detected, but this build doesn't contain flatpak support")

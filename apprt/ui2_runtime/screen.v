@@ -103,7 +103,7 @@ fn layout_panes(tree &datastruct.SplitTree[Pane], handle datastruct.Handle, fram
 		datastruct.Leaf[Pane] {
 			mut pane := unsafe { node.view }
 			pane.frame = frame
-			elements << ui2.opengl(pane.element_id(), frame)
+			elements << pane_element(mut pane, frame)
 			if show_scrollbar {
 				if rect := pane.scrollbar_frame() {
 					elements << ui2.view('', rect, scrollbar_box, [])

@@ -33,6 +33,19 @@ The desktop app uses UI2 on macOS, Windows, and Linux. Run `make` with the lates
 
 The macOS bundle installs to `v-out/Witty.app`. The Windows desktop executable installs to `v-out/bin/witty.exe`. The Windows release also provides a separate `libwitty-vt.dll` archive for embedders.
 
+## Building for Vinix
+
+Set `WITTY_VINIX_SOURCE` to a Vinix checkout, or place that checkout at `../vinix`. Point `WITTY_VINIX_CC` and `WITTY_VINIX_CXX` at Clang compiler wrappers for the target's musl sysroot. Use `WITTY_VINIX_AR`, `WITTY_VINIX_STRIP` and `READELF` to select target-compatible tools when cross-compiling.
+
+```sh
+make check-vinix
+make vinix
+```
+
+The default target is `aarch64-vinix`. Use `VINIX_TARGET=x86_64-vinix` with the matching toolchain for x86-64. Vinix defaults to `ReleaseSmall` so the executable embeds its fonts and Unicode tables. The build verifies that it is a static ELF and installs it at `v-out/<target>/bin/witty`.
+
+Vinix hosts the UI2 window and reads software-rendered terminal panes from shared memory. Register the executable with the compositor as a standalone hosted UI2 client with keyboard, pointer and polling enabled. The compositor passes `VINIX_REQUEST_FD` and `VINIX_RESPONSE_FD` to the process. Clipboard text stays within each Witty process. Custom shaders and terminal images require a GPU renderer.
+
 ## Capturing the terminal
 
 Witty saves the rendered terminal viewport at backing-pixel resolution and exits.

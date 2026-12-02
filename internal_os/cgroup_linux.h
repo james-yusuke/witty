@@ -19,6 +19,7 @@
 #endif
 
 static inline pid_t witty_clone_into_cgroup(const char *path, int *error_code) {
+#if defined(CLONE_ARGS_SIZE_VER2) && defined(SYS_clone3)
     int fd = open(path, O_PATH | O_DIRECTORY | O_CLOEXEC);
     if (fd < 0) {
         *error_code = errno;
@@ -35,6 +36,11 @@ static inline pid_t witty_clone_into_cgroup(const char *path, int *error_code) {
     }
     close(fd);
     return pid;
+#else
+    (void)path;
+    *error_code = ENOSYS;
+    return -1;
+#endif
 }
 
 #endif

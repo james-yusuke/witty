@@ -1,6 +1,6 @@
 module ui2_runtime
 
-$if linux || windows {
+$if (linux || windows) && !vinix ? {
 	import apprt
 	import opengl
 	import stbi

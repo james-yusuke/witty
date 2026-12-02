@@ -2,7 +2,6 @@ module ui2_runtime
 
 import apprt
 import datastruct
-import gg
 import log
 import math
 import ui2
@@ -96,7 +95,7 @@ fn (mut app App) select_pane(tab int, handle datastruct.Handle) {
 fn (mut app App) apply_focus() {
 	if current := app.active_pane() {
 		mut pane := unsafe { current }
-		gg.set_window_title(pane.title)
+		set_window_title(pane.title)
 		pane.surface.focus_callback(app.focused) or { log.warn(err.msg()) }
 	}
 	ui2.request_refresh()

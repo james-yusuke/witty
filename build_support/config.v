@@ -36,8 +36,14 @@ pub fn parse_target(value string) !Target {
 		minimum = name.all_after('.')
 		name = name.all_before('.')
 	}
-	if name !in ['macos', 'ios', 'linux', 'freebsd', 'windows', 'wasi', 'freestanding'] {
+	if name !in ['macos', 'ios', 'linux', 'vinix', 'freebsd', 'windows', 'wasi', 'freestanding'] {
 		return error('invalid target OS: ${name}')
+	}
+	if name == 'vinix' {
+		if parts[0] !in ['aarch64', 'x86_64'] || minimum != '' || (parts.len == 3 && parts[2] != 'musl') {
+			return error('Vinix requires an aarch64 or x86_64 musl target')
+		}
+		return Target{arch: parts[0], os: name, abi: 'musl'}
 	}
 	return Target{arch: parts[0], os: name, abi: if parts.len == 3 { parts[2] } else { '' }, minimum: minimum}
 }
@@ -145,26 +151,30 @@ pub fn init_config(root string, args []string) !Config {
 			return error('unknown build option: ${key}')
 		}
 	}
+	mut target := parse_target(options['target'])!
 	mode := match options['optimize'] {
-		'', 'Debug' { Mode.debug }
+		// V's production modes embed the fonts and Unicode tables in the ELF.
+		'' { if target.os == 'vinix' { Mode.release_small } else { Mode.debug } }
+		'Debug' { Mode.debug }
 		'ReleaseSafe' { Mode.release_safe }
 		'ReleaseFast' { Mode.release_fast }
 		'ReleaseSmall' { Mode.release_small }
 		else { return error('invalid optimize mode') }
 	}
-	mut target := parse_target(options['target'])!
 	if target.darwin() && target.minimum == '' {
 		target = Target{...target, minimum: if target.os == 'macos' { '13.0' } else { '17.0' }}
 	}
-	desktop := target.os in ['linux', 'macos', 'windows']
+	desktop := target.os in ['linux', 'macos', 'windows', 'vinix']
 	runtime := options['app-runtime'] or { if desktop { 'ui2' } else { 'none' } }
 	if runtime !in ['ui2', 'none'] || (runtime == 'ui2' && !desktop) {
 		return error('invalid app-runtime for ${target.os}')
 	}
-	default_renderer := if target.arch == 'wasm32' { 'webgl' } else if target.darwin() { 'metal' } else { 'opengl' }
+	default_renderer := if target.os == 'vinix' { 'software' } else if target.arch == 'wasm32' { 'webgl' } else if target.darwin() { 'metal' } else { 'opengl' }
 	renderer := options['renderer'] or { default_renderer }
-	if renderer !in ['metal', 'opengl', 'webgl'] { return error('invalid renderer') }
-	if runtime == 'ui2' && renderer != default_renderer {
+	if renderer !in ['metal', 'opengl', 'webgl'] && !(renderer == 'software' && target.os == 'vinix') {
+		return error('invalid renderer')
+	}
+	if (runtime == 'ui2' || target.os == 'vinix') && renderer != default_renderer {
 		return error('UI2 on ${target.os} requires the ${default_renderer} renderer')
 	}
 	font_backend := options['font-backend'] or { if target.arch == 'wasm32' { 'web_canvas' } else if target.darwin() { 'coretext' } else { 'fontconfig_freetype' } }
@@ -176,7 +186,11 @@ pub fn init_config(root string, args []string) !Config {
 	other := emit_bench || emit_test || emit_help
 	pandoc := os.find_abs_path_of_executable('pandoc') or { '' }
 	xcframework := option_bool(options, 'emit-xcframework', host_target().darwin() && target.os == 'macos' && runtime == 'none' && !other)!
-	macos_app := target.os == 'macos' && host_target().darwin() && !other
+	macos_app := target.os == 'macos' && host_target().darwin() && runtime == 'ui2' && !other
+	emit_macos_app := option_bool(options, 'emit-macos-app', macos_app)!
+	if emit_macos_app && runtime != 'ui2' {
+		return error('the macOS app requires the UI2 runtime')
+	}
 	version := options['version-string'] or { detect_version(root, '1.3.0')! }
 	semver.from(version)!
 	xc_target := options['xcframework-target'] or { 'universal' }
@@ -192,6 +206,8 @@ pub fn init_config(root string, args []string) !Config {
 	for lib in ['glslang', 'spirv-cross', 'simdutf', 'highway'] {
 		if lib !in system_libraries { system_libraries[lib] = false }
 	}
+	flatpak := option_bool(options, 'flatpak', false)!
+	if target.os == 'vinix' && flatpak { return error('Flatpak is unavailable on Vinix') }
 	return Config{
 		root: os.abs_path(root), prefix: prefix, compiler: compiler, target: target, mode: mode,
 		xcframework_target: xc_target, app_runtime: runtime, renderer: renderer, font_backend: font_backend,
@@ -199,14 +215,14 @@ pub fn init_config(root string, args []string) !Config {
 		i18n: option_bool(options, 'i18n', target.darwin() || (target.os in ['linux', 'freebsd'] && target.abi == 'gnu'))!,
 		wasm_shared: option_bool(options, 'wasm-shared', true)!, version: version,
 		pie: option_bool(options, 'pie', system_package)!, strip: option_bool(options, 'strip', mode in [.release_fast, .release_small])!,
-		patch_rpath: patch_rpath, flatpak: option_bool(options, 'flatpak', false)!, snap: option_bool(options, 'snap', false)!,
+		patch_rpath: patch_rpath, flatpak: flatpak, snap: option_bool(options, 'snap', false)!,
 		emit_bench: emit_bench, emit_test_exe: emit_test, emit_helpgen: emit_help,
 		emit_docs: option_bool(options, 'emit-docs', !other && (system_package || pandoc != ''))!,
 		emit_exe: option_bool(options, 'emit-exe', true)!,
 		emit_terminfo: option_bool(options, 'emit-terminfo', target.os == 'windows' || mode == .debug)!,
 		emit_termcap: option_bool(options, 'emit-termcap', mode == .debug)!,
 		emit_themes: option_bool(options, 'emit-themes', true)!, emit_webdata: option_bool(options, 'emit-webdata', false)!,
-		emit_xcframework: xcframework, emit_macos_app: option_bool(options, 'emit-macos-app', macos_app)!,
+		emit_xcframework: xcframework, emit_macos_app: emit_macos_app,
 		emit_unicode_table_gen: option_bool(options, 'emit-unicode-table-gen', false)!,
 		system_package: system_package, system_libraries: system_libraries,
 		steps: if steps.len == 0 { ['install'] } else { steps }, run_args: run_args, test_filters: filters,

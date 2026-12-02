@@ -47,7 +47,7 @@ pub fn (d Driver) install() ! {
 			d.install_locales()!
 		}
 		if d.cfg.emit_macos_app {
-			app := d.build_macos_app_with_framework(false, d.cfg.emit_xcframework)!
+			app := d.build_macos_app(false)!
 			// cp -R retains source framework and terminfo symlinks.
 			os.mkdir_all(d.cfg.prefix)!
 			checked_process(d.cfg.root, ['cp', '-R', app, d.cfg.prefix])!

@@ -7,6 +7,13 @@ import os
 // incremental mode. Build V's bundled collector with that handler disabled.
 const macos_bundled_gc_options = ['-d', 'use_bundled_libgc', '-cflags', '-DNO_MPROTECT_VDB=1']
 
+fn (d Driver) artifact_path(name string) string {
+	if d.cfg.target.os == 'vinix' {
+		return d.cache_path('artifacts-vinix-${d.cfg.target.arch}', name)
+	}
+	return d.cache_path('artifacts', name)
+}
+
 fn compiler_argument(value string) string {
 	// V accepts a string of C flags; its C compiler command still needs shell
 	// quoting even though the outer build invocation uses structured argv.
@@ -21,16 +28,16 @@ fn compiler_argument(value string) string {
 
 pub fn (d Driver) v_arguments(artifact Artifact, deps NativeDeps) ![]string {
 	module_path := d.compiler_module_path()!
-	mut args := [d.cfg.compiler, '-path', module_path, '-cc', if d.cfg.target.wasm() { os.getenv_opt('EMCC') or { 'emcc' } } else { os.getenv_opt('CC') or { 'clang' } },
+	mut args := [d.cfg.compiler, '-path', module_path, '-cc', if d.cfg.target.wasm() { os.getenv_opt('EMCC') or { 'emcc' } } else { d.cfg.target_tool('CC', 'clang') },
 		'-d', 'managed_native']
-	if !d.cfg.target.wasm() && !(artifact == .exe && d.cfg.app_runtime == 'ui2') {
-		// Only the UI2 executable needs the Sokol application loop.
+	if !d.cfg.target.wasm() && (artifact != .exe || d.cfg.app_runtime != 'ui2' || d.cfg.target.os == 'vinix') {
+		// Vinix hosts UI2 directly and supplies its own application loop.
 		args << ['-d', 'no_sokol_app']
 	}
 	if d.cfg.app_runtime == 'ui2' && d.cfg.target.os in ['macos', 'windows'] {
 		args << ['-d', 'ui2_custom_rendering']
 	}
-	if artifact == .exe && d.cfg.app_runtime == 'ui2' {
+	if artifact == .exe && d.cfg.app_runtime == 'ui2' && d.cfg.renderer != 'software' {
 		// UI2 uses the GPU atlas. Terminal captures read the pane texture directly.
 		args << ['-d', 'gg_gpu_only_text_atlas']
 		if d.cfg.target.os == 'macos' {
@@ -51,7 +58,16 @@ pub fn (d Driver) v_arguments(artifact Artifact, deps NativeDeps) ![]string {
 		args << ['-d', define]
 	}
 	if !d.cfg.target.wasm() {
-		args << ['-os', d.cfg.target.os]
+		args << ['-os', if d.cfg.target.os == 'vinix' { 'linux' } else { d.cfg.target.os }]
+	}
+	if d.cfg.target.os == 'vinix' {
+		args << ['-d', 'vinix', '-d', 'use_bundled_libgc']
+		if artifact == .exe && d.cfg.app_runtime == 'ui2' {
+			// Recent Clang versions reject the pointer aliases V emits for
+			// existing C bindings such as FreeType and pollfd.
+			args << ['-d', 'ui2_headless', '-ldflags', '-static',
+				'-cflags', '-Wno-error=incompatible-pointer-types']
+		}
 	}
 	if d.cfg.target.arch in ['aarch64', 'x86_64', 'x86'] {
 		args << ['-arch', match d.cfg.target.arch {
@@ -138,7 +154,7 @@ pub fn (d Driver) build_vt() !string {
 	} else {
 		'.so.0.1.0'
 	}
-	output := d.cache_path('artifacts', (if d.cfg.target.wasm() { 'witty-vt' } else { 'libwitty-vt' }) + extension)
+	output := d.artifact_path((if d.cfg.target.wasm() { 'witty-vt' } else { 'libwitty-vt' }) + extension)
 	os.mkdir_all(os.dir(output))!
 	if !d.cfg.target.wasm() {
 		object := output + '.o'
@@ -193,7 +209,7 @@ pub fn (d Driver) build_library(deps NativeDeps, static_ bool) !string {
 		'build_config.v'])!
 	mut args := d.v_arguments(.lib, deps)!
 	args = args.filter(it != '-shared')
-	object := d.cache_path('artifacts', 'libwitty.o')
+	object := d.artifact_path('libwitty.o')
 	os.mkdir_all(os.dir(object))!
 	args << ['-is_o', '-cflags', '-fPIC', '-o', object, source]
 	checked_process(d.cfg.root, args)!
@@ -205,14 +221,14 @@ pub fn (d Driver) build_library(deps NativeDeps, static_ bool) !string {
 		} else {
 			'.so'
 		}
-		output := d.cache_path('artifacts', 'libwitty' + extension)
+		output := d.artifact_path('libwitty' + extension)
 		d.link_library(object, output, deps, false)!
 		if d.cfg.target.darwin() {
 			checked_process(d.cfg.root, ['dsymutil', output, '-o', output + '.dSYM'])!
 		}
 		return output
 	}
-	archive := d.cache_path('artifacts', 'libwitty.a')
+	archive := d.artifact_path('libwitty.a')
 	if os.exists(archive) { os.rm(archive)! }
 	if d.cfg.target.darwin() {
 		mut command := ['libtool', '-static', '-o', archive]
@@ -221,18 +237,27 @@ pub fn (d Driver) build_library(deps NativeDeps, static_ bool) !string {
 		command << object
 		checked_process(d.cfg.root, command)!
 	} else {
-		checked_process(d.cfg.root, ['ar', 'rcs', archive, object])!
+		checked_process(d.cfg.root, [d.cfg.target_tool('AR', 'ar'), 'rcs', archive, object])!
 	}
 	return archive
 }
 
 pub fn (d Driver) build_executable(deps NativeDeps) !string {
+	if d.cfg.app_runtime != 'ui2' { return error('the Witty executable requires the UI2 runtime') }
 	if d.cfg.target.os == 'linux' && d.cfg.target.arch == host_target().arch
 		&& os.exists('/etc/NIXOS') && os.getenv_opt('IN_NIX_SHELL') == none {
 		return error('Detected building on and for NixOS outside of the Nix shell environment. Run nix develop -c v run tools/build.')
 	}
-	if d.cfg.app_runtime == 'ui2' {
+	if d.cfg.target.os == 'vinix' {
+		d.prepare_vinix_ui2() or {
+			os.rmdir_all(d.vinix_module_dir()) or {}
+			return err
+		}
+	} else {
 		checked_process(d.cfg.root, ['bash', '.github/scripts/install-ui2.sh'])!
+	}
+	defer {
+		if d.cfg.target.os == 'vinix' { os.rmdir_all(d.vinix_module_dir()) or {} }
 	}
 	mut args := d.v_arguments(.exe, deps)!
 	if d.cfg.target.os == 'macos' {
@@ -259,7 +284,7 @@ pub fn (d Driver) build_executable(deps NativeDeps) !string {
 			'-Wl,-dead_strip_dylibs']
 	}
 	if d.cfg.target.os == 'windows' {
-		resource := d.cache_path('artifacts', 'witty-resource.o')
+		resource := d.artifact_path('witty-resource.o')
 		os.mkdir_all(os.dir(resource))!
 		checked_process(d.cfg.root, [os.getenv_opt('WINDRES') or { 'windres' },
 			'-I', os.join_path(d.cfg.root, 'build_assets', 'dist', 'windows'),
@@ -268,7 +293,7 @@ pub fn (d Driver) build_executable(deps NativeDeps) !string {
 		args << ['-ldflags', '-Xlinker ' + compiler_argument(resource), '-ldflags',
 			'-Wl,--subsystem,windows', '-ldflags', '-static', '-ldflags', '-lwinpthread']
 	}
-	output := d.cache_path('artifacts', buildcfg.cli_command + if d.cfg.target.os == 'windows' { '.exe' } else { '' })
+	output := d.artifact_path(buildcfg.cli_command + if d.cfg.target.os == 'windows' { '.exe' } else { '' })
 	os.mkdir_all(os.dir(output))!
 	args << ['-o', output, d.cfg.root]
 	checked_process(d.cfg.root, args)!
@@ -277,12 +302,13 @@ pub fn (d Driver) build_executable(deps NativeDeps) !string {
 			checked_process(d.cfg.root, ['patchelf', '--set-rpath', value, output])!
 		}
 	}
-	if d.cfg.strip { checked_process(d.cfg.root, ['strip', output])! }
+	if d.cfg.target.os == 'vinix' { d.verify_vinix_executable(output)! }
+	if d.cfg.strip { checked_process(d.cfg.root, [d.cfg.target_tool('STRIP', 'strip'), output])! }
 	return output
 }
 
 fn (d Driver) link_library(object string, output string, deps NativeDeps, vt bool) ! {
-	mut command := [os.getenv_opt('CC') or { 'clang' }]
+	mut command := [d.cfg.target_tool('CC', 'clang')]
 	command << d.cfg.sdk_arguments()!
 	command << [if d.cfg.target.darwin() { '-dynamiclib' } else { '-shared' }, '-o', output, object]
 	if d.cfg.target.darwin() {
@@ -320,7 +346,7 @@ fn (d Driver) runtime_archive() !string {
 	if d.cfg.target.os == 'windows' { flags << ['-DGC_NOT_DLL=1', '-DGC_WIN32_THREADS=1'] }
 	if d.cfg.target.os == 'freebsd' { flags << ['-DBUS_PAGE_FAULT=T_PAGEFLT', '-DUSE_MMAP'] }
 	return d.compile_native('v-runtime-gc', root, ['gc.c'], NativeCompileOptions{
-		compiler:  os.getenv_opt('CC') or { 'clang' }
+		compiler:  d.cfg.target_tool('CC', 'clang')
 		arguments: d.cfg.sdk_arguments()!
 	}, flags)
 }

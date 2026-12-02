@@ -1,10 +1,10 @@
 module renderer
 
 import log
-import opengl
-import sokol.gfx
 
-$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
+	import opengl
+	import sokol.gfx
 
 	// OpenGL sub-types: Buffer, Frame, RenderPass, Pipeline, Sampler, Target, Texture.
 	//
@@ -170,7 +170,7 @@ $if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
 
 	fn (mut frame GLFrame) render_pass(attachment GLRenderAttachment) !GLRenderPass {
 		mut pass := GLRenderPass.begin([attachment])
-		$if linux && !renderer_metal ? {
+		$if linux && !renderer_metal ? && !vinix ? {
 			scope, format := frame.api.gg_render_pass(attachment)!
 			pass.gg_scope = scope
 			pass.gg_format = format
@@ -185,7 +185,7 @@ $if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
 	// NOTE: For OpenGL, `sync` is ignored and we always block.
 	pub fn (mut self GLFrame) complete(sync_ bool) {
 		_ = sync_
-		$if linux && !renderer_metal ? {
+		$if linux && !renderer_metal ? && !vinix ? {
 			if self.api != unsafe { nil } && self.api.gg.handle != unsafe { nil } {
 				C.witty_gg_gl_commit(self.api.gg.handle)
 			}
@@ -272,7 +272,7 @@ $if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
 			return
 		}
 
-		gg_draw := $if linux && !renderer_metal ? { self.apply_gg_pipeline(s) } $else { false }
+		gg_draw := $if linux && !renderer_metal ? && !vinix ? { self.apply_gg_pipeline(s) } $else { false }
 		mut program_binding := ?opengl.ProgramBinding(none)
 		if !gg_draw {
 			self.gg_needs_reset = true
@@ -385,7 +385,7 @@ $if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
 	}
 
 	pub fn (mut self GLRenderPass) complete() {
-		$if linux && !renderer_metal ? {
+		$if linux && !renderer_metal ? && !vinix ? {
 			if self.gg_scope != unsafe { nil } {
 				C.witty_gg_gl_end_pass(self.gg_scope)
 				self.gg_scope = unsafe { nil }

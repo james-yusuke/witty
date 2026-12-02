@@ -3,44 +3,11 @@ module renderer
 import log
 
 $if !renderer_opengl ? {
-	#include "@VMODROOT/renderer/window_raster.h"
 	#include "@VMODROOT/renderer/window_compute.h"
-
-	@[typedef]
-	struct C.witty_raster_frame {
-		pixels          voidptr
-		bg_cells        voidptr
-		grayscale       voidptr
-		color           voidptr
-		bg_count        usize
-		stride          usize
-		width           i32
-		height          i32
-		cell_width      i32
-		cell_height     i32
-		columns         i32
-		rows            i32
-		glyph_x         i32
-		glyph_y         i32
-		background_x    i32
-		background_y    i32
-		grayscale_size  u32
-		color_size      u32
-		padding_extend  u32
-		minimum_contrast f32
-		cursor_col      u16
-		cursor_row      u16
-		background      [4]u8
-		cursor          [4]u8
-		display_p3      bool
-		cursor_wide     bool
-	}
 
 	fn C.witty_window_raster_cpu_writable(texture voidptr) bool
 	fn C.witty_window_raster_allocate(old voidptr, bytes usize) voidptr
 	fn C.witty_window_raster_free(pixels voidptr)
-	fn C.witty_window_raster_background(frame &C.witty_raster_frame)
-	fn C.witty_window_raster_glyphs(frame &C.witty_raster_frame, data voidptr, count usize)
 	fn C.witty_window_raster_overlay(frame &C.witty_raster_frame, overlay voidptr)
 	fn C.witty_window_raster_present(drawable voidptr, pixels voidptr) int
 
@@ -101,7 +68,7 @@ $if !renderer_opengl ? {
 		C.witty_window_raster_background(&frame)
 		for glyphs in self.cells.fg_rows.lists {
 			if glyphs.len > 0 {
-				C.witty_window_raster_glyphs(&frame, glyphs.data, usize(glyphs.len))
+				C.witty_window_raster_glyphs(&frame, glyphs.data, uint(glyphs.len))
 			}
 		}
 		grid.lock.runlock()

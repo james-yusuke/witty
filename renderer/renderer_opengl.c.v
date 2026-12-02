@@ -14,7 +14,7 @@ $if macos && renderer_opengl ? {
 	import witty_macos as macos
 }
 
-$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 	fn Renderer.init_opengl(opts RendererOpts) !Renderer {
 		mut font_shaper := fontshaper.NativeShaper.init_backend(opts.font_grid.backend(), font.ShaperOptions{
 			features: opts.config.font_features

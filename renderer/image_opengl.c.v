@@ -1,6 +1,6 @@
 module renderer
 
-$if renderer_opengl ?|| ( !renderer_metal ?&& !macos && !ios ) {
+$if !vinix ? && (renderer_opengl ? || (!renderer_metal ? && !macos && !ios)) {
 
 	// The OpenGL specialization of image upload and drawing (image.zig is generic over
 	// the compile-time selected GraphicsAPI).

@@ -130,7 +130,7 @@ pub mut:
 //
 // Precondition: The self pointer MUST be stable.
 pub fn (mut self FlatpakHostCommand) spawn() !u32 {
-	$if linux {
+	$if linux && !vinix ? {
 		// We don't track this thread, it will terminate on its own on command exit
 		_ = spawn flatpak_host_command_thread_main(self)
 	} $else {
@@ -258,7 +258,7 @@ fn flatpak_completion_timer_callback(ud voidptr, l_inner &xev.Loop, c_inner &xev
 // command is not in the started state.
 pub fn (mut self FlatpakHostCommand) signal(sig u8, pg bool) ! {
 	pid := self.started_pid() or { return }
-	$if linux {
+	$if linux && !vinix ? {
 		flatpak_host_command_signal_linux(pid, sig, pg)!
 	} $else {
 		return error('Flatpak host commands are only supported on Linux')

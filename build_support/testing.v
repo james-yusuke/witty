@@ -111,9 +111,6 @@ pub fn (d Driver) run_tests(vt_only bool, valgrind bool, install_only bool) ! {
 
 pub fn (d Driver) run_executable(valgrind bool) ! {
 	if d.cfg.app_runtime == 'none' {
-		if !valgrind && d.cfg.target.os == 'macos' {
-			d.run_macos_app()!
-		}
 		// build.zig does not attach a runnable artifact for these configurations.
 		return
 	}

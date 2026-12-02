@@ -1,6 +1,6 @@
 module renderer
 
-$if linux || windows {
+$if (linux || windows) && !vinix ? {
 	import opengl
 
 	pub struct ScreenshotFrame {

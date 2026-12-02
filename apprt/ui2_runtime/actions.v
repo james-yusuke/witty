@@ -2,10 +2,8 @@ module ui2_runtime
 
 import apprt
 import configpkg
-import gg
 import internal_os
 import osc
-import sokol.sapp
 import terminal
 import ui2
 
@@ -101,7 +99,7 @@ fn (mut app App) app_action(event apprt.RuntimeAction) !bool {
 				}
 			}
 		}
-		.toggle_fullscreen { sapp.toggle_fullscreen() }
+		.toggle_fullscreen { return toggle_fullscreen() }
 		.toggle_maximize { return ui2.toggle_maximize_window() }
 		.open_config {
 			path := configpkg.open_path()!
@@ -164,7 +162,7 @@ fn (mut app App) pane_action(mut pane Pane, event apprt.RuntimeAction) !bool {
 				pane.title = data.title.clone()
 				pane.host.title = pane.title
 				if current := app.active_pane() {
-					if current.id == pane.id { gg.set_window_title(pane.title) }
+					if current.id == pane.id { set_window_title(pane.title) }
 				}
 			}
 		}
@@ -196,24 +194,15 @@ fn (mut app App) pane_action(mut pane Pane, event apprt.RuntimeAction) !bool {
 		}
 		.mouse_shape {
 			if data is terminal.MouseShape {
-				pane.mouse_cursor = match data {
-					.text, .vertical_text { .ibeam }
-					.pointer { .pointing_hand }
-					.crosshair, .cell { .crosshair }
-					.ew_resize, .col_resize, .e_resize, .w_resize { .resize_ew }
-					.ns_resize, .row_resize, .n_resize, .s_resize { .resize_ns }
-					.ne_resize, .sw_resize, .nesw_resize { .resize_nesw }
-					.nw_resize, .se_resize, .nwse_resize { .resize_nwse }
-					.no_drop, .not_allowed { .not_allowed }
-					else { .arrow }
-				}
+				pane.set_mouse_shape(data)
 			}
 		}
+
 		.scrollbar {
 			if data is terminal.Scrollbar { pane.scrollbar = data }
 		}
 		.mouse_visibility {
-			if data is apprt.MouseVisibility { sapp.show_mouse(data == .visible) }
+			if data is apprt.MouseVisibility { set_mouse_visible(data == .visible) }
 		}
 		.show_child_exited {
 			if app.screenshot == '' {

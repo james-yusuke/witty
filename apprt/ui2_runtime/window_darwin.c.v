@@ -1,6 +1,7 @@
 module ui2_runtime
 
 import configpkg
+import renderer
 import sokol.sapp
 import witty_macos as macos
 
@@ -47,3 +48,10 @@ fn set_initial_window_size(width u32, height u32) bool {
 	scale := initial_window_scale()
 	return C.witty_ui2_macos_resize(sapp.macos_get_window(), f64(width) / scale, f64(height) / scale)
 }
+
+fn start_window_presentation(compute bool) {
+	if compute { renderer.configure_ui2_window_compute(sapp.macos_get_window()) }
+	renderer.start_ui2_metal_frame_tracking()
+}
+
+fn stop_window_presentation() { renderer.stop_ui2_metal_frame_tracking() }
