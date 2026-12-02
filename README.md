@@ -9,6 +9,8 @@ A translated fork of Ghostty
 
 Witty uses UI2 for its Linux desktop interface. Install `make`, V from the latest upstream source with Witty's CI patches, and the Linux dependencies listed in the CI workflow. [V compiler setup](.github/scripts/install-v.sh) · [Linux dependencies](.github/workflows/ci.yml)
 
+To patch and rebuild an existing V checkout, run `make patch-v`, or `make patch-v V=/path/to/v/v`. Without the patches, C compilation fails with `unknown type name '_fn_ptr_...'` errors.
+
 Run this command from the repository root.
 
 ```sh
